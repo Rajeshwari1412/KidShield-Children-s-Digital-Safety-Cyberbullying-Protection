@@ -32,7 +32,7 @@ def request_child_link(
     child = db.scalar(
         select(User).where(
             User.email == payload.child_email.lower().strip(),
-            User.role == "child",
+            User.role.in_(["child", "teen"]),
             User.is_active.is_(True),
         )
     )
@@ -91,7 +91,7 @@ def verify_child_link(
     db: Session = Depends(get_db),
 ):
     child = db.scalar(
-        select(User).where(User.email == payload.child_email.lower().strip(), User.role == "child")
+        select(User).where(User.email == payload.child_email.lower().strip(), User.role.in_(["child", "teen"]))
     )
     if not child:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Child account not found.")
@@ -232,23 +232,37 @@ def get_parent_dashboard(
     verified_child_ids = [r.child_id for r in rels if r.status == "verified"]
     recent_reports = []
     if verified_child_ids:
-        reps = db.scalars(
-            select(SafetyReport)
-            .where(SafetyReport.reporter_id.in_(verified_child_ids))
-            .order_by(SafetyReport.created_at.desc())
-            .limit(10)
-        ).all()
-        recent_reports = [
-            {
-                "id": r.id,
-                "reference_number": r.reference_number,
-                "category": r.category,
-                "severity_level": r.severity_level,
-                "status": r.status,
-                "created_at": r.created_at,
-            }
-            for r in reps
-        ]
+        consent_allowed_ids = []
+        for cid in verified_child_ids:
+            consent = db.scalar(
+                select(ConsentRecord)
+                .where(
+                    ConsentRecord.child_id == cid,
+                    ConsentRecord.consent_type == "report_evidence_retention",
+                )
+                .order_by(ConsentRecord.created_at.desc())
+            )
+            if consent is None or consent.granted:
+                consent_allowed_ids.append(cid)
+
+        if consent_allowed_ids:
+            reps = db.scalars(
+                select(SafetyReport)
+                .where(SafetyReport.reporter_id.in_(consent_allowed_ids))
+                .order_by(SafetyReport.created_at.desc())
+                .limit(10)
+            ).all()
+            recent_reports = [
+                {
+                    "id": r.id,
+                    "reference_number": r.reference_number,
+                    "category": r.category,
+                    "severity_level": r.severity_level,
+                    "status": r.status,
+                    "created_at": r.created_at,
+                }
+                for r in reps
+            ]
 
     return {
         "children": children_cards,

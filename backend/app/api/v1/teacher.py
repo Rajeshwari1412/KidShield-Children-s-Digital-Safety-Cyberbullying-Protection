@@ -1,10 +1,12 @@
 """Teacher dashboard strictly scoped to assigned students and school groups."""
 
 from collections import Counter
+from datetime import timedelta
 from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.database.base import utc_now
 from app.database.session import get_db
 from app.models.safety import SafetyReport
 from app.models.user import ChildProfile, TeacherAssignment, User
@@ -39,6 +41,17 @@ def get_teacher_dashboard(
     status_counts = Counter(r.status for r in reports)
     category_counts = Counter(r.category for r in reports)
 
+    now = utc_now()
+    weekly_trend = []
+    for offset in range(6, -1, -1):
+        day_dt = (now - timedelta(days=offset)).date()
+        weekly_trend.append(
+            {
+                "day": day_dt.strftime("%a"),
+                "reports": sum(1 for r in reports if r.created_at.date() == day_dt),
+            }
+        )
+
     student_summaries = []
     for sid in student_ids:
         cp = db.scalar(select(ChildProfile).where(ChildProfile.user_id == sid))
@@ -60,6 +73,7 @@ def get_teacher_dashboard(
         "open_reports": status_counts["submitted"] + status_counts["under_review"],
         "status_breakdown": [{"status": k.replace("_", " "), "count": v} for k, v in status_counts.items()],
         "category_breakdown": [{"category": k.replace("_", " "), "count": v} for k, v in category_counts.items()],
+        "weekly_trend": weekly_trend,
         "educational_resources": [
             {
                 "title": "Classroom Guide: Responding Calmly to Cyberbullying Disclosures",

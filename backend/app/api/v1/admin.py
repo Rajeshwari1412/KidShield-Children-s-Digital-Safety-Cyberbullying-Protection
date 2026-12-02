@@ -1,6 +1,7 @@
 """Administrator governance, school & teacher-assignment management, analytics, and audit logs."""
 
 from collections import Counter
+from datetime import timedelta
 from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import select
@@ -40,6 +41,45 @@ def get_admin_overview(
     report_status = Counter(r.status for r in reports)
     analysis_cats = Counter(a.predicted_category for a in analyses)
 
+    now = utc_now()
+    weekly_trend = []
+    for offset in range(6, -1, -1):
+        day_dt = (now - timedelta(days=offset)).date()
+        day_analyses = [a for a in analyses if a.created_at.date() == day_dt]
+        day_reports = [r for r in reports if r.created_at.date() == day_dt]
+        weekly_trend.append(
+            {
+                "day": day_dt.strftime("%a"),
+                "analyses": len(day_analyses),
+                "concerns": sum(
+                    1 for a in day_analyses if a.risk_level in {"medium", "high", "urgent_human_review"}
+                ),
+                "reports": len(day_reports),
+            }
+        )
+
+    monthly_trend = []
+    for week_idx in range(3, -1, -1):
+        end_dt = now - timedelta(days=week_idx * 7)
+        start_dt = end_dt - timedelta(days=7)
+        w_analyses = [
+            a
+            for a in analyses
+            if start_dt.date() < a.created_at.date() <= end_dt.date()
+        ]
+        w_reports = [
+            r
+            for r in reports
+            if start_dt.date() < r.created_at.date() <= end_dt.date()
+        ]
+        monthly_trend.append(
+            {
+                "week": f"W-{week_idx}" if week_idx > 0 else "This week",
+                "analyses": len(w_analyses),
+                "reports": len(w_reports),
+            }
+        )
+
     return {
         "system_health": "healthy",
         "user_counts": dict(role_counts),
@@ -52,6 +92,8 @@ def get_admin_overview(
         "detection_category_breakdown": [
             {"category": k.replace("_", " "), "count": v} for k, v in analysis_cats.items()
         ],
+        "weekly_trend": weekly_trend,
+        "monthly_trend": monthly_trend,
         "active_model": {
             "version_tag": model_ver.version_tag if model_ver else eval_report.get("active_model_name"),
             "model_type": model_ver.model_type if model_ver else eval_report.get("active_model_type"),
@@ -93,6 +135,11 @@ def update_user_admin(
     target = db.get(User, user_id)
     if not target:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found.")
+    if target.id == admin.id and payload.is_active is False:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Administrators cannot deactivate their own active session.",
+        )
     if payload.is_active is not None:
         target.is_active = payload.is_active
     if payload.role is not None:
@@ -204,21 +251,40 @@ def create_teacher_assignment(
     school = db.get(School, payload.school_id)
     if not teacher or teacher.role != "teacher":
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Valid teacher user required.")
-    if not student or student.role != "child":
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Valid student child user required.")
+    if not student or student.role not in {"child", "teen"}:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Valid student user required.")
     if not school:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Valid school required.")
 
-    assign = TeacherAssignment(
-        teacher_id=teacher.id,
-        student_id=student.id,
-        school_id=school.id,
-        group_name=payload.group_name.strip(),
-        authorized_by=admin.id,
-        is_active=True,
+    group_clean = payload.group_name.strip()
+    existing = db.scalar(
+        select(TeacherAssignment).where(
+            TeacherAssignment.teacher_id == teacher.id,
+            TeacherAssignment.student_id == student.id,
+            TeacherAssignment.group_name == group_clean,
+        )
     )
-    db.add(assign)
-    db.flush()
+    if existing:
+        if existing.is_active:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="This teacher-student group assignment already exists.",
+            )
+        existing.is_active = True
+        existing.school_id = school.id
+        existing.authorized_by = admin.id
+        assign = existing
+    else:
+        assign = TeacherAssignment(
+            teacher_id=teacher.id,
+            student_id=student.id,
+            school_id=school.id,
+            group_name=group_clean,
+            authorized_by=admin.id,
+            is_active=True,
+        )
+        db.add(assign)
+        db.flush()
     record_audit_log(
         db,
         actor_id=admin.id,
@@ -295,11 +361,12 @@ def purge_expired_reports(
         )
     ).all()
 
+    storage_dir = Path(settings.ATTACHMENT_STORAGE_DIR).resolve()
     purged_attachments = 0
     for report in expired:
         for att in list(report.attachments):
-            file_path = (Path(settings.ATTACHMENT_STORAGE_DIR) / att.storage_key).resolve()
-            if file_path.exists():
+            file_path = (storage_dir / att.storage_key).resolve()
+            if file_path.is_relative_to(storage_dir) and file_path.exists():
                 file_path.unlink(missing_ok=True)
             db.delete(att)
             purged_attachments += 1

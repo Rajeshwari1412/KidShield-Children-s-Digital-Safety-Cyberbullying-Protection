@@ -29,7 +29,10 @@ class School(TimestampMixin, Base):
 class User(TimestampMixin, Base):
     __tablename__ = "users"
     __table_args__ = (
-        CheckConstraint("role IN ('child', 'parent', 'teacher', 'admin')", name="ck_users_role"),
+        CheckConstraint(
+            "role IN ('child', 'teen', 'young_adult', 'adult', 'senior', 'parent', 'teacher', 'professional', 'admin')",
+            name="ck_users_role",
+        ),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
@@ -37,6 +40,9 @@ class User(TimestampMixin, Base):
     full_name: Mapped[str] = mapped_column(String(150), nullable=False)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     role: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+    age_group: Mapped[str] = mapped_column(String(16), default="26_59", nullable=False)
+    user_segment: Mapped[str] = mapped_column(String(32), default="adult", nullable=False)
+    accessibility_mode: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     is_verified: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -75,7 +81,7 @@ class PasswordResetToken(Base):
 class ChildProfile(TimestampMixin, Base):
     __tablename__ = "child_profiles"
     __table_args__ = (
-        CheckConstraint("age_group IN ('7_10', '11_13', '14_17')", name="ck_child_age_group"),
+        CheckConstraint("age_group IN ('7_10', '7_12', '11_13', '13_17', '14_17')", name="ck_child_age_group"),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)

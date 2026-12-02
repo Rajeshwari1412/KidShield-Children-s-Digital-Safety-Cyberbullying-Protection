@@ -53,7 +53,17 @@ class TeacherAssignmentCreateRequest(BaseModel):
 
 class AdminUserUpdateRequest(BaseModel):
     is_active: bool | None = None
-    role: Literal["child", "parent", "teacher", "admin"] | None = None
+    role: Literal[
+        "child",
+        "teen",
+        "young_adult",
+        "adult",
+        "senior",
+        "parent",
+        "teacher",
+        "professional",
+        "admin",
+    ] | None = None
 
 
 class PendingLinkOut(BaseModel):

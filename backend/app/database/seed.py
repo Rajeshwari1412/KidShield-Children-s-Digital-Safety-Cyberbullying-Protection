@@ -211,6 +211,150 @@ MODULES_DATA = [
             ),
         ],
     },
+    {
+        "slug": "upi-payment-fraud-defense",
+        "title": "UPI, QR Code & Payment Fraud Defense",
+        "topic": "upi_payment",
+        "age_group": "18_25",
+        "summary": "Understand why entering a UPI PIN or scanning a QR code always sends money out—never receives it.",
+        "content_markdown": (
+            "Scammers often pose as marketplace buyers, customer support, or cashback senders and ask you "
+            "to scan a QR code or enter your UPI PIN to 'receive' money.\n\n"
+            "**Golden Rule:** Receiving money via UPI NEVER requires entering your UPI PIN or approving a collect request."
+        ),
+        "questions": [
+            (
+                "A buyer on a classifieds site sends a QR code and asks you to enter your UPI PIN to receive payment. What happens if you do?",
+                [
+                    "Money is credited into your bank account",
+                    "Money is debited OUT of your bank account to the scammer",
+                    "It verifies your identity safely",
+                ],
+                1,
+                "Entering a UPI PIN only authorizes outgoing payments—never incoming receipts.",
+            ),
+        ],
+    },
+    {
+        "slug": "fake-job-internship-scams",
+        "title": "Spotting Fake Job & Internship Offers",
+        "topic": "fake_jobs",
+        "age_group": "18_25",
+        "summary": "Recognize upfront registration fees, WhatsApp HR tricks, and paid 'task' scams.",
+        "content_markdown": (
+            "Fake recruiters target students and job seekers with instant offers promising high remote pay, "
+            "followed by demands for registration fees, laptop security deposits, or starter-kit payments.\n\n"
+            "**Verify first:** Check the company's official careers domain and never pay to get hired."
+        ),
+        "questions": [
+            (
+                "An HR message on WhatsApp offers a remote internship if you pay a Rs 1,500 refundable laptop deposit. What is it?",
+                [
+                    "Standard company onboarding",
+                    "A fake job/internship fee scam",
+                    "A government tax",
+                ],
+                1,
+                "Legitimate employers and internship programs never ask candidates for upfront deposits or fees.",
+            ),
+        ],
+    },
+    {
+        "slug": "otp-remote-access-security",
+        "title": "OTP, 2FA & Remote-Access Security",
+        "topic": "otp_security",
+        "age_group": "26_59",
+        "summary": "Protect accounts from OTP phishing, MFA fatigue, and AnyDesk/TeamViewer support traps.",
+        "content_markdown": (
+            "Attackers posing as bank, telecom, or IT helpdesk agents ask victims to read SMS OTPs aloud "
+            "or install remote-access tools like AnyDesk, TeamViewer, or QuickSupport.\n\n"
+            "**Remember:** Legitimate support teams never need your OTP or remote control of your phone."
+        ),
+        "questions": [
+            (
+                "Someone claiming to be from bank support asks you to install AnyDesk to fix a failed refund. What should you do?",
+                [
+                    "Install it and share the 9-digit screen code",
+                    "Hang up immediately—remote-access apps let scammers control your device and banking apps",
+                    "Read them your ATM PIN instead",
+                ],
+                1,
+                "Never install screen-sharing or remote-access apps at the request of an unsolicited caller.",
+            ),
+        ],
+    },
+    {
+        "slug": "identity-theft-digital-arrest",
+        "title": "Identity Theft & 'Digital Arrest' Impersonation",
+        "topic": "impersonation",
+        "age_group": "60_plus",
+        "summary": "Defend against fake police, RBI, customs, and executive impersonation calls.",
+        "content_markdown": (
+            "Fraudsters impersonate Cyber Crime Police, CBI, RBI, or company executives to frighten victims "
+            "into staying on video calls ('digital arrest') and transferring money to 'safe accounts'.\n\n"
+            "**Fact:** Indian police and regulators NEVER arrest anyone over video calls or demand bail/fines via UPI."
+        ),
+        "questions": [
+            (
+                "A video caller in a police uniform says your Aadhaar is linked to a parcel and you are under 'digital arrest' unless you transfer bail. What is true?",
+                [
+                    "You must transfer money right away to clear your name",
+                    "It is an impersonation scam—law enforcement never conducts digital arrests or collects fines on video calls",
+                    "You should share your PAN and bank balance",
+                ],
+                1,
+                "Always hang up, refuse to transfer money, and verify with family or your local police station.",
+            ),
+        ],
+    },
+    {
+        "slug": "social-engineering-workplace",
+        "title": "Social Engineering & Workplace Phishing",
+        "topic": "social_engineering",
+        "age_group": "26_59",
+        "summary": "Spot artificial urgency, CEO/vendor impersonation, and MFA approval fatigue.",
+        "content_markdown": (
+            "Social engineers manufacture fake urgency ('handle this wire transfer in 15 minutes and do not tell finance') "
+            "or trigger repeated MFA push prompts hoping you tap Approve.\n\n"
+            "**Defense:** Verify financial or credential requests out-of-band using a known phone number or internal ticket."
+        ),
+        "questions": [
+            (
+                "You receive an email from a personal Gmail claiming to be your CEO asking you to buy gift cards secretly right now. What should you do?",
+                [
+                    "Buy the gift cards quickly to help",
+                    "Verify through your company's official internal directory/phone before taking any action",
+                    "Reply with your corporate password",
+                ],
+                1,
+                "Secretive, urgent payment or gift-card requests from outside addresses are classic executive impersonation.",
+            ),
+        ],
+    },
+    {
+        "slug": "senior-citizen-scam-shield",
+        "title": "Senior Citizen Calm Scam Shield",
+        "topic": "senior_safety",
+        "age_group": "60_plus",
+        "summary": "Simple, calm steps to protect pensions, KYC updates, electricity bills, and family contacts.",
+        "content_markdown": (
+            "Scammers target seniors with urgent messages about pension suspension, expired bank KYC, "
+            "or a relative in sudden trouble.\n\n"
+            "**Take your time:** Hang up, never let anyone rush you, and call your family member or bank branch directly."
+        ),
+        "questions": [
+            (
+                "An SMS warns your electricity or pension will be cut off tonight unless you click a short link and pay Rs 10 KYC fee. What should you do?",
+                [
+                    "Click the link quickly so service is not stopped",
+                    "Do not click—check your official utility app or call a family member to verify",
+                    "Send your Aadhaar and debit card CVV on WhatsApp",
+                ],
+                1,
+                "Urgent disconnection or KYC-fee SMS links are common phishing traps.",
+            ),
+        ],
+    },
 ]
 
 
@@ -239,16 +383,19 @@ def seed_initial_data(db: Session) -> None:
         model_type = data.get("active_model_type", model_type)
         metrics = data.get("active_metrics", {})
 
-    if not db.scalar(select(ModelVersion).where(ModelVersion.version_tag == model_name)):
+    existing_model = db.scalar(select(ModelVersion).where(ModelVersion.version_tag == model_name))
+    if not existing_model:
         db.add(
             ModelVersion(
-                model_name="KidShield Text Safety Classifier",
+                model_name="KidShield Universal Safety Classifier",
                 version_tag=model_name,
                 model_type=model_type,
                 metrics_json=metrics,
                 is_active=True,
             )
         )
+    elif metrics:
+        existing_model.metrics_json = metrics
 
     existing_slugs = set(db.scalars(select(LearningModule.slug)).all())
     for idx, mod in enumerate(MODULES_DATA):

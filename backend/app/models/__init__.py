@@ -14,6 +14,7 @@ from app.models.safety import (
     ReportAttachment,
     SafetyAlert,
     SafetyAnalysis,
+    SafetyAssistantLog,
     SafetyReport,
     UrlAnalysis,
 )
@@ -36,6 +37,7 @@ __all__ = [
     "TeacherAssignment",
     "ModelVersion",
     "SafetyAnalysis",
+    "SafetyAssistantLog",
     "UrlAnalysis",
     "SafetyReport",
     "ReportAttachment",

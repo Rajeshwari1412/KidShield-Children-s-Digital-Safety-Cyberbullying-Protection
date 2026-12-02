@@ -1,6 +1,7 @@
 """Authentication, registration, session management, password reset, and account lifecycle."""
 
 from datetime import timedelta
+from pathlib import Path
 import jwt
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import select, update
@@ -11,7 +12,16 @@ from app.core.rate_limit import limiter
 from app.database.base import utc_now
 from app.database.session import get_db
 from app.models.governance import ConsentRecord, NotificationPreference
-from app.models.user import ChildProfile, PasswordResetToken, School, User, UserSession
+from app.models.safety import SafetyReport
+from app.models.user import (
+    ChildProfile,
+    ParentChildRelationship,
+    PasswordResetToken,
+    School,
+    TeacherAssignment,
+    User,
+    UserSession,
+)
 from app.schemas.auth import (
     ChangePasswordRequest,
     LoginRequest,
@@ -38,6 +48,19 @@ from app.security.tokens import (
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 
+def _default_age_group(role: str) -> str:
+    return {
+        "child": "7_12",
+        "teen": "13_17",
+        "young_adult": "18_25",
+        "adult": "26_59",
+        "senior": "60_plus",
+        "parent": "26_59",
+        "teacher": "26_59",
+        "professional": "26_59",
+    }.get(role, "26_59")
+
+
 def _to_user_out(user: User, db: Session) -> UserOut:
     cp = db.scalar(select(ChildProfile).where(ChildProfile.user_id == user.id))
     return UserOut(
@@ -45,9 +68,11 @@ def _to_user_out(user: User, db: Session) -> UserOut:
         email=user.email,
         full_name=user.full_name,
         role=user.role,
+        age_group=cp.age_group if cp else user.age_group,
+        user_segment=user.user_segment,
+        accessibility_mode=user.accessibility_mode,
         is_active=user.is_active,
         is_verified=user.is_verified,
-        age_group=cp.age_group if cp else ("adult" if user.role != "child" else "11_13"),
         display_alias=cp.display_alias if cp else None,
         school_id=cp.school_id if cp else None,
         guardian_verified=cp.guardian_verified if cp else False,
@@ -107,20 +132,35 @@ def register(payload: RegisterRequest, request: Request, db: Session = Depends(g
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or inactive school code.")
         school_id = school.id
 
+    resolved_age = payload.age_group or _default_age_group(payload.role)
+    resolved_access = (
+        payload.accessibility_mode
+        if payload.accessibility_mode is not None
+        else (payload.role == "senior")
+    )
+
     user = User(
         email=normalized_email,
         full_name=payload.full_name.strip(),
         password_hash=hash_password(payload.password),
         role=payload.role,
+        age_group=resolved_age,
+        user_segment=payload.role,
+        accessibility_mode=resolved_access,
         is_active=True,
         is_verified=True,
     )
     db.add(user)
     db.flush()
 
-    if payload.role == "child":
+    if payload.role in {"child", "teen"}:
         alias = (payload.display_alias or payload.full_name.split()[0]).strip()[:80]
-        age_grp = payload.age_group if payload.age_group in {"7_10", "11_13", "14_17"} else "11_13"
+        valid_minor_ages = {"7_10", "7_12", "11_13", "13_17", "14_17"}
+        age_grp = (
+            resolved_age
+            if resolved_age in valid_minor_ages
+            else ("7_12" if payload.role == "child" else "13_17")
+        )
         db.add(
             ChildProfile(
                 user_id=user.id,
@@ -354,12 +394,16 @@ def update_me(
 ):
     if payload.full_name:
         current_user.full_name = payload.full_name.strip()
-    if current_user.role == "child":
+    if payload.age_group:
+        current_user.age_group = payload.age_group
+    if payload.accessibility_mode is not None:
+        current_user.accessibility_mode = payload.accessibility_mode
+    if current_user.role in {"child", "teen"}:
         cp = db.scalar(select(ChildProfile).where(ChildProfile.user_id == current_user.id))
         if cp:
             if payload.display_alias:
                 cp.display_alias = payload.display_alias.strip()
-            if payload.age_group:
+            if payload.age_group in {"7_10", "7_12", "11_13", "13_17", "14_17"}:
                 cp.age_group = payload.age_group
     db.commit()
     db.refresh(current_user)
@@ -425,7 +469,8 @@ def delete_me(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """Privacy-preserving account deletion workflow (anonymizes PII and revokes sessions)."""
+    """Privacy-preserving account deletion workflow (anonymizes PII, revokes links/sessions, removes attachments)."""
+    settings = get_settings()
     now = utc_now()
     current_user.is_active = False
     current_user.deleted_at = now
@@ -434,6 +479,38 @@ def delete_me(
     cp = db.scalar(select(ChildProfile).where(ChildProfile.user_id == current_user.id))
     if cp:
         cp.display_alias = "DeletedUser"
+        cp.guardian_verified = False
+
+    db.execute(
+        update(ParentChildRelationship)
+        .where(
+            (ParentChildRelationship.child_id == current_user.id)
+            | (ParentChildRelationship.parent_id == current_user.id)
+        )
+        .values(status="revoked")
+    )
+    db.execute(
+        update(TeacherAssignment)
+        .where(
+            (TeacherAssignment.student_id == current_user.id)
+            | (TeacherAssignment.teacher_id == current_user.id)
+        )
+        .values(is_active=False)
+    )
+
+    storage_dir = Path(settings.ATTACHMENT_STORAGE_DIR).resolve()
+    user_reports = db.scalars(
+        select(SafetyReport).where(SafetyReport.reporter_id == current_user.id)
+    ).all()
+    for rep in user_reports:
+        rep.description = None
+        rep.status = "archived"
+        for att in list(rep.attachments):
+            file_path = (storage_dir / att.storage_key).resolve()
+            if file_path.is_relative_to(storage_dir) and file_path.exists():
+                file_path.unlink(missing_ok=True)
+            db.delete(att)
+
     db.execute(
         update(UserSession)
         .where(UserSession.user_id == current_user.id, UserSession.revoked_at.is_(None))

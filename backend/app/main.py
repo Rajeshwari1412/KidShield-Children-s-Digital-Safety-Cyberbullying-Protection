@@ -21,7 +21,12 @@ import app.models  # noqa: F401
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     settings = get_settings()
-    if settings.ENVIRONMENT in {"development", "test"}:
+    if (
+        settings.ENVIRONMENT == "production"
+        and settings.JWT_SECRET_KEY.startswith("kidshield-dev-only-secret")
+    ):
+        raise RuntimeError("JWT_SECRET_KEY must be overridden with a strong secret in production.")
+    if settings.ENVIRONMENT == "development":
         Base.metadata.create_all(bind=engine)
         with SessionLocal() as db:
             seed_initial_data(db)
@@ -58,6 +63,16 @@ def create_app() -> FastAPI:
         return response
 
     app.include_router(api_router, prefix="/api/v1")
+
+    @app.get("/", tags=["System"])
+    def root():
+        return {
+            "service": "KidShield API",
+            "status": "ok",
+            "docs": "/docs",
+            "health": "/health",
+            "api_base": "/api/v1",
+        }
 
     @app.get("/health", tags=["System"])
     def health_check():

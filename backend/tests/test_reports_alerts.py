@@ -118,3 +118,25 @@ def test_guardian_linking_alerts_consent_and_teacher_scoping(test_env):
     )
     assert res_check.status_code == 200
     assert res_check.json()["alert_created"] is False
+
+    # Revoking report_evidence_retention hides child's reports from parent dashboard and list
+    revoke_rep = client.put(
+        "/api/v1/privacy/consents",
+        json={
+            "child_id": child["user"]["id"],
+            "consent_type": "report_evidence_retention",
+            "granted": False,
+        },
+        headers=p_hdr,
+    )
+    assert revoke_rep.status_code == 200
+    assert client.get("/api/v1/reports", headers=p_hdr).json() == []
+    assert client.get("/api/v1/parent/dashboard", headers=p_hdr).json()["recent_reports"] == []
+
+    # Account deletion revokes links/assignments (403 for teacher) and deletes uploaded attachment files (404 for admin)
+    att_id = report_data["attachments"][0]["id"]
+    del_child = client.delete("/api/v1/auth/me", headers=c_hdr)
+    assert del_child.status_code == 200
+    assert client.get(f"/api/v1/reports/{report_data['id']}/attachments/{att_id}", headers=t1_hdr).status_code == 403
+    assert client.get(f"/api/v1/reports/{report_data['id']}/attachments/{att_id}", headers=a_hdr).status_code == 404
+    assert client.get("/api/v1/parent/dashboard", headers=p_hdr).json()["children"] == []

@@ -12,6 +12,7 @@ ML_ENGINE_PATH = ROOT_DIR / "ml-engine"
 if str(ML_ENGINE_PATH) not in sys.path:
     sys.path.insert(0, str(ML_ENGINE_PATH))
 
+from assistant.safety_assistant import AssistantResponse, DigitalSafetyAssistant  # noqa: E402
 from inference.predictor import SafetyPrediction, SafetyPredictor  # noqa: E402
 
 
@@ -21,8 +22,25 @@ def get_predictor() -> SafetyPredictor:
     return SafetyPredictor(model_dir=Path(settings.ML_MODEL_DIR))
 
 
-def analyze_text_with_ml(text: str, age_group: str = "11_13") -> SafetyPrediction:
+@lru_cache
+def get_assistant() -> DigitalSafetyAssistant:
+    return DigitalSafetyAssistant(predictor=get_predictor())
+
+
+def analyze_text_with_ml(text: str, age_group: str = "13_17") -> SafetyPrediction:
     return get_predictor().predict(text=text, age_group=age_group)
+
+
+def ask_safety_assistant(
+    question: str,
+    age_group: str = "26_59",
+    context_type: str = "general",
+) -> AssistantResponse:
+    return get_assistant().ask(
+        question=question,
+        age_group=age_group,
+        context_type=context_type,
+    )
 
 
 def get_ml_evaluation_report() -> dict:

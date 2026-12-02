@@ -1,4 +1,4 @@
-"""Schemas for text analysis, URL checking, safety reporting, and alerts."""
+"""Schemas for text analysis, URL checking, AI safety assistant, safety reporting, and alerts."""
 
 from __future__ import annotations
 
@@ -6,10 +6,12 @@ from datetime import datetime
 from typing import Literal
 from pydantic import BaseModel, Field
 
+from app.schemas.auth import AgeGroupLiteral
+
 
 class TextAnalyzeRequest(BaseModel):
     text: str = Field(min_length=1, max_length=4000)
-    age_group: Literal["7_10", "11_13", "14_17", "adult"] | None = None
+    age_group: AgeGroupLiteral | None = None
 
 
 class TextAnalyzeResponse(BaseModel):
@@ -43,6 +45,41 @@ class UrlAnalyzeResponse(BaseModel):
     recommended_actions: list[str]
     disclaimer: str
     alert_created: bool = False
+
+
+class AssistantAskRequest(BaseModel):
+    question: str = Field(min_length=2, max_length=4000)
+    age_group: AgeGroupLiteral | None = None
+    context_type: Literal[
+        "general",
+        "upi_payment",
+        "job_offer",
+        "otp_security",
+        "impersonation",
+        "cyberbullying",
+        "phishing_link",
+    ] = "general"
+
+
+class AssistantUrlFinding(BaseModel):
+    normalized_host: str
+    risk_classification: str
+    indicators: list[str]
+
+
+class AssistantAskResponse(BaseModel):
+    log_id: str
+    topic_category: str
+    topic_label: str
+    risk_level: str
+    confidence_score: float
+    is_uncertain: bool
+    answer: str
+    checklist: list[str]
+    extracted_urls: list[str]
+    url_findings: list[AssistantUrlFinding]
+    sensitive_redacted: bool
+    disclaimer: str
 
 
 class AttachmentOut(BaseModel):

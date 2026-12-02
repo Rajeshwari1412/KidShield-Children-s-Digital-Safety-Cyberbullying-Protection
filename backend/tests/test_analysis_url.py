@@ -51,12 +51,15 @@ def test_url_analyzer_ssrf_and_phishing_and_query_stripping(test_env):
     ).json()
     headers = {"Authorization": f"Bearer {reg['access_token']}"}
 
-    # SSRF / internal targets blocked
+    # SSRF / internal targets blocked (including IPv4-mapped IPv6 & decimal IP)
     for target in (
         "http://127.0.0.1:8000/admin",
         "http://localhost:5432/",
         "http://169.254.169.254/latest/meta-data/",
         "http://10.0.0.5/internal",
+        "http://[::ffff:127.0.0.1]/admin",
+        "http://[::ffff:169.254.169.254]/latest/meta-data/",
+        "http://2130706433/",
         "javascript:alert(1)",
     ):
         r = client.post("/api/v1/analyze/url", json={"url": target}, headers=headers)

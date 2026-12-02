@@ -40,16 +40,16 @@ def analyze_text(
 
     age_group = payload.age_group
     if not age_group:
-        if current_user.role == "child":
+        if current_user.role in {"child", "teen"}:
             cp = db.scalar(select(ChildProfile).where(ChildProfile.user_id == current_user.id))
-            age_group = cp.age_group if cp else "11_13"
+            age_group = cp.age_group if cp else current_user.age_group
         else:
-            age_group = "adult"
+            age_group = current_user.age_group or "26_59"
 
     pred = analyze_text_with_ml(text=text, age_group=age_group)
 
     model_ver = db.scalar(select(ModelVersion).where(ModelVersion.is_active.is_(True)))
-    # Store ONLY minimized metadata — NEVER store raw child text
+    # Store ONLY minimized metadata — NEVER store raw message text or credentials
     record = SafetyAnalysis(
         user_id=current_user.id,
         model_version_id=model_ver.id if model_ver else None,
@@ -65,7 +65,7 @@ def analyze_text(
     db.flush()
 
     alert_created = False
-    if current_user.role == "child":
+    if current_user.role in {"child", "teen"}:
         alerts_sent = notify_verified_guardians_if_needed(
             db,
             child_id=current_user.id,
@@ -126,7 +126,7 @@ def analyze_url(
     db.flush()
 
     alert_created = False
-    if current_user.role == "child" and res.risk_classification in {"suspicious", "high_risk"}:
+    if current_user.role in {"child", "teen"} and res.risk_classification in {"suspicious", "high_risk"}:
         alerts_sent = notify_verified_guardians_if_needed(
             db,
             child_id=current_user.id,

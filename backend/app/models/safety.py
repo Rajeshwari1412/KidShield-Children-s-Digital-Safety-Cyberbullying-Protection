@@ -162,3 +162,20 @@ class SafetyAlert(TimestampMixin, Base):
     summary_message: Mapped[str] = mapped_column(String(500), nullable=False)
     status: Mapped[str] = mapped_column(String(24), default="unread", nullable=False, index=True)
     acknowledged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class SafetyAssistantLog(TimestampMixin, Base):
+    """Privacy-minimized log for AI Safety Assistant interactions (no raw text or credentials stored)."""
+
+    __tablename__ = "safety_assistant_logs"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    input_hash: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    topic_category: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    risk_level: Mapped[str] = mapped_column(String(32), nullable=False)
+    age_group: Mapped[str] = mapped_column(String(16), default="26_59", nullable=False)
+    has_embedded_url: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    sensitive_redacted: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)

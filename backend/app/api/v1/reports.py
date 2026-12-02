@@ -43,6 +43,12 @@ VALID_CATEGORIES = {
     "suspicious_links",
     "online_harassment",
     "personal_info_request",
+    "online_scam",
+    "fake_job_offer",
+    "upi_payment_fraud",
+    "otp_account_security",
+    "identity_theft",
+    "social_engineering",
     "other",
 }
 
@@ -195,7 +201,7 @@ async def submit_report(
             )
         )
 
-    if current_user.role == "child":
+    if current_user.role in {"child", "teen"}:
         notify_verified_guardians_if_needed(
             db,
             child_id=current_user.id,
@@ -273,7 +279,10 @@ def download_attachment(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Attachment not found.")
 
     settings = get_settings()
-    file_path = (Path(settings.ATTACHMENT_STORAGE_DIR) / att.storage_key).resolve()
+    storage_dir = Path(settings.ATTACHMENT_STORAGE_DIR).resolve()
+    file_path = (storage_dir / att.storage_key).resolve()
+    if not file_path.is_relative_to(storage_dir):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid attachment path.")
     if not file_path.exists():
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Attachment file missing.")
 

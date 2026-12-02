@@ -24,7 +24,30 @@ KNOWN_BRANDS = (
     "paypal.com",
     "amazon.com",
     "khanacademy.org",
+    "sbi.co.in",
+    "hdfcbank.com",
+    "icicibank.com",
+    "paytm.com",
+    "phonepe.com",
+    "linkedin.com",
+    "naukri.com",
+    "indeed.com",
+    "npci.org.in",
+    "uidai.gov.in",
+    "incometax.gov.in",
 )
+
+URL_SHORTENERS = {
+    "bit.ly",
+    "tinyurl.com",
+    "t.co",
+    "rb.gy",
+    "is.gd",
+    "cutt.ly",
+    "shorturl.at",
+    "goo.gl",
+    "ow.ly",
+}
 
 RISKY_TLDS = {".tk", ".ml", ".ga", ".cf", ".gq", ".xyz", ".top", ".click", ".zip", ".mov"}
 PHISHING_KEYWORDS = (
@@ -33,6 +56,12 @@ PHISHING_KEYWORDS = (
     "verify",
     "password",
     "otp",
+    "kyc-update",
+    "upi-refund",
+    "claim-cashback",
+    "job-fee",
+    "digital-arrest",
+    "anydesk",
     "free-robux",
     "free-gems",
     "claim-prize",
@@ -61,7 +90,17 @@ def _is_forbidden_ip(ip_str: str) -> bool:
     try:
         ip = ipaddress.ip_address(ip_str)
     except ValueError:
-        return False
+        # Catch decimal/hex/octal obfuscated IPv4 literals (e.g. 2130706433, 0x7f000001)
+        try:
+            packed = socket.inet_aton(ip_str)
+            ip = ipaddress.ip_address(packed)
+        except OSError:
+            return False
+
+    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
+        if _is_forbidden_ip(str(ip.ipv4_mapped)):
+            return True
+
     return (
         ip.is_private
         or ip.is_loopback
@@ -223,6 +262,10 @@ def analyze_url_safety(raw_url: str) -> UrlCheckResult:
 
     if any(raw_host.endswith(tld) for tld in RISKY_TLDS):
         indicators.append("high_abuse_risk_tld")
+        suspicious = True
+
+    if raw_host in URL_SHORTENERS:
+        indicators.append("url_shortener_obscures_destination")
         suspicious = True
 
     if parsed.port and parsed.port not in {80, 443}:
