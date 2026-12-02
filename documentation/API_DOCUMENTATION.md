@@ -18,10 +18,12 @@ Postman Collection: [KidShield.postman_collection.json](KidShield.postman_collec
 - `POST /auth/change-password`: Verifies current password and updates hash.
 - `POST /auth/me/deactivate` / `DELETE /auth/me`: Deactivates account or permanently anonymizes PII (`deleted_at`).
 
-## 2. Safety Analysis (`/analyze`)
-- `POST /analyze/text` (`40/min`): Analyzes submitted text (`{text, age_group?}`). Persists only `SHA-256` hash + category + risk + indicators. Returns `predicted_category`, `category_label`, `risk_level`, `confidence_score`, `is_uncertain`, `requires_human_review`, `context_note`, `indicators`, `explanation`, `suggested_actions`, `disclaimer`, `alert_created`.
-- `POST /analyze/url` (`40/min`): SSRF-hardened URL inspection (`{url}`). Strips query params before storing `url_analysis`. Returns `normalized_host`, `scheme`, `risk_classification` (`low_risk` | `suspicious` | `high_risk` | `unknown`), `indicators`, `tls_checked`, `explanation`, `recommended_actions`, `disclaimer`, `alert_created`.
+## 2. Safety Analysis, AI Assistant & Personalized Dashboard
+- `POST /analyze/text` (`40/min`): Analyzes submitted text across 15 threat categories (`{text, age_group?}`). Persists only `SHA-256` hash + category + risk + indicators.
+- `POST /analyze/url` (`40/min`): SSRF-hardened URL inspection (`{url}`) including banking/UPI/job lookalikes and URL shorteners. Strips query params before storing `url_analysis`.
 - `GET /analyze/history`: Returns up to 15 recent minimized text & URL check summaries for the current user.
+- `POST /assistant/ask` (`40/min`): AI Digital Safety Assistant (`{question, age_group?, context_type?}`). Automatically redacts inline OTPs/card/UPI handles, runs embedded URL checks, and logs only minimized `SafetyAssistantLog` metadata.
+- `GET /dashboard/me`: Returns personalized headline, tips, 7-day check stats, category distribution, and lesson progress for the authenticated user's segment.
 
 ## 3. Safety Reports & Attachments (`/reports`)
 - `POST /reports` (`20/min`, `multipart/form-data`): Fields: `category`, `severity_level`, `description?`, `attachment?` (`.png`, `.jpg`, `.jpeg`, `.webp`, `.pdf`, `.txt` ≤ 5 MB, magic-byte verified). Generates `KS-YYYYMMDD-XXXXXX`.
@@ -40,7 +42,7 @@ Postman Collection: [KidShield.postman_collection.json](KidShield.postman_collec
 - `GET /parent/alerts` / `PATCH /parent/alerts/{alert_id}`: View and update alert status (`acknowledged`, `escalated`, `resolved`).
 
 ## 6. Teacher Dashboard (`/teacher`)
-- `GET /teacher/dashboard`: Returns assigned groups, student report counts, category/status breakdowns, and educator resources strictly scoped to active `TeacherAssignment` rows.
+- `GET /teacher/dashboard`: Returns assigned groups, student report counts, category/status breakdowns, 7-day `weekly_trend`, and educator resources strictly scoped to active `TeacherAssignment` rows.
 
 ## 7. Privacy & Consent (`/privacy`)
 - `GET /privacy/pending-links` & `POST /privacy/pending-links/{rel_id}/respond?approve=true|false`: Child approval/rejection of guardian links.
@@ -49,7 +51,7 @@ Postman Collection: [KidShield.postman_collection.json](KidShield.postman_collec
 - `GET /privacy/export`: Export user's own profile, minimized check counts, and report references.
 
 ## 8. Admin Governance (`/admin`)
-- `GET /admin/overview`: Aggregated user/report/analysis breakdowns, system health, and active ML evaluation metrics.
+- `GET /admin/overview`: Aggregated user/report/analysis breakdowns, 7-day `weekly_trend`, 4-week `monthly_trend`, system health, and active ML evaluation metrics.
 - `GET /admin/users` & `PATCH /admin/users/{user_id}`: Activate/deactivate users or update roles.
 - `GET /admin/schools`, `POST /admin/schools`, `PATCH /admin/schools/{school_id}`: Manage schools.
 - `GET /admin/assignments`, `POST /admin/assignments`, `PATCH /admin/assignments/{assignment_id}`: Authorize teacher-student scopes.

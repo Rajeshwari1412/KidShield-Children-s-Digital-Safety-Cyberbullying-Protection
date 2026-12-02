@@ -1,20 +1,21 @@
 # Software Requirements Specification (SRS) — KidShield
 
 ## 1. Purpose & Scope
-**KidShield** is an AI-assisted digital safety, cyberbullying detection, suspicious link inspection, and privacy-preserving safeguarding platform for children (`7–17`), parents/guardians, teachers, and school administrators.
+**KidShield** is an AI-assisted **Universal Digital Safety & Cyber Threat Protection Platform** supporting children (`7–12`), teenagers (`13–17`), young adults (`18–25`), adults (`26–59`), senior citizens (`60+`), parents/guardians, teachers/educators, and working professionals.
 
-KidShield operates strictly on **user-initiated submissions** (text or URLs deliberately pasted/submitted by an authorized user, plus voluntary safety reports). It never performs covert device monitoring, keystroke logging, background chat interception, or social media scraping.
+KidShield operates strictly on **user-initiated submissions** (text, URLs, assistant questions, and voluntary safety reports). It never performs covert device monitoring, keystroke logging, background chat interception, or social media scraping.
 
 ---
 
 ## 2. Target Users & Roles (RBAC)
 
-| Role | Description | Primary Capabilities | Access Restrictions |
+| Role / Segment | Description | Primary Capabilities | Access Restrictions |
 | --- | --- | --- | --- |
-| `child` | Minor user (`7_10`, `11_13`, `14_17`) | Text safety check, URL checker, submit safety reports + evidence, digital safety lessons & quizzes, manage pending guardian link approvals & consent | Cannot view other users' records; cannot access parent/teacher/admin views |
-| `parent` | Verified parent or legal guardian | Request/verify child link, view privacy-minimized child safety trends & category counts, review consent-approved reports, manage alert history & preferences | Access limited to verified linked children; raw analyzed chat text is never exposed |
-| `teacher` | Authorized educator / counselor | View assigned student groups, review/update status of reports from assigned students, access classroom digital safety resources | Strictly scoped to active `TeacherAssignment` records authorized by an admin |
-| `admin` | School/platform administrator | User activation/role governance, school & teacher-assignment management, aggregated analytics, ML evaluation metrics, audit logs | No access to raw transient text checks; administrative actions are audit-logged |
+| `child` / `teen` | Minor users (`7–12`, `13–17`) | Child/Universal safety hub, AI Assistant, text & URL checks, safety reporting, 14 lessons/quizzes, pending guardian link approval | Cannot view other users' records or adult/admin views |
+| `young_adult` / `adult` / `senior` / `professional` | Adult & senior users (`18–25`, `26–59`, `60+`) | Personalized Universal Dashboard, AI Safety Assistant, scam/UPI/job/impersonation/link checks, Senior Readable Mode, incident reporting, 14 lessons | Strictly private to the user; cannot view minors or other users |
+| `parent` | Verified parent or legal guardian | Request/verify child link, view privacy-minimized child safety trends & category counts, review consent-approved reports, manage alerts | Access limited to verified linked minors; raw chat text is never exposed |
+| `teacher` | Authorized educator / counselor | View assigned student groups, review/update status of reports from assigned students, access educator resources | Strictly scoped to active `TeacherAssignment` records authorized by an admin |
+| `admin` | School/platform administrator | User activation/role governance, school & teacher-assignment management, aggregated analytics, ML evaluation metrics, retention purge, audit logs | No access to raw transient checks; admin actions are audit-logged |
 
 ---
 
@@ -29,9 +30,10 @@ KidShield operates strictly on **user-initiated submissions** (text or URLs deli
 - Calm, supportive UI with age-appropriate language and no blame or frightening warnings.
 - Quick navigation to Message Safety Check, Link Safety Checker, Safety Reporting, Digital Safety Lessons, Privacy & Pending Guardian Requests, and Trusted Adult Help.
 
-### FR-3: AI Cyberbullying & Harm Detection (`ml-engine`)
-- 9-category classification: `safe_benign`, `insults_name_calling`, `harassment`, `threatening_language`, `repeated_targeted_abuse`, `discriminatory_hateful`, `emotional_intimidation`, `manipulative_communication`, `unsafe_pii_request`.
-- Pipeline: validation → de-obfuscation & preprocessing → TF-IDF (word + char n-grams) + structural feature extraction → calibrated classification → safeguarding pattern checks & benign-context awareness → risk scoring → age-tiered explanation.
+### FR-3: AI Cyberbullying & Universal Cyber-Threat Detection (`ml-engine`)
+- 15-category classification: `safe_benign`, `insults_name_calling`, `harassment`, `threatening_language`, `repeated_targeted_abuse`, `discriminatory_hateful`, `emotional_intimidation`, `manipulative_communication`, `unsafe_pii_request`, `online_scam`, `fake_job_internship`, `upi_payment_fraud`, `otp_account_security`, `identity_theft_impersonation`, `social_engineering`.
+- Pipeline: validation → credential redaction (`redact_sensitive_tokens`) & de-obfuscation → TF-IDF (word + char n-grams) + 17 lexical signals → calibrated classification → safeguarding pattern checks & benign-context awareness → risk scoring → age-tiered explanation (`7_12`, `13_17`, `18_25`, `26_59`, `60_plus`).
+- Interactive AI Safety Assistant (`POST /api/v1/assistant/ask`) combining NLP classification, embedded URL inspection, credential redaction, and threat playbooks.
 - Uncertainty handling: low-confidence predictions are flagged `is_uncertain=true`; low confidence is never treated as proof of safety.
 - High-risk and uncertain non-benign detections surface `requires_human_review=true` and non-retaliatory action steps.
 

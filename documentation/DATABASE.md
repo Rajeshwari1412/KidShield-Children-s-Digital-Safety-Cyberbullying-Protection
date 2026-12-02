@@ -1,7 +1,7 @@
 # Database Design — KidShield
 
-## 1. Relational Schema (17 Tables)
-Managed via SQLAlchemy 2.0 ORM (`backend/app/models/`) and Alembic (`backend/migrations/versions/c8d5fe5f2860_initial_schema.py`).
+## 1. Relational Schema (18 Tables)
+Managed via SQLAlchemy 2.0 ORM (`backend/app/models/`) and Alembic (`c8d5fe5f2860_initial_schema.py` → `d4a9b2e17c03_universal_safety_platform.py`).
 
 ```mermaid
 erDiagram
@@ -31,7 +31,8 @@ erDiagram
 
 | Table | Purpose | Key Constraints & Privacy Controls |
 | --- | --- | --- |
-| `users` | Accounts across all 4 roles | `UNIQUE(email)`, `CHECK(role IN ('child','parent','teacher','admin'))`, Argon2id `password_hash`, `deleted_at` soft anonymization |
+| `users` | Accounts across all 9 roles/segments | `UNIQUE(email)`, `CHECK(role IN ('child','teen','young_adult','adult','senior','parent','teacher','professional','admin'))`, `age_group`, `user_segment`, `accessibility_mode`, Argon2id `password_hash`, `deleted_at` |
+| `safety_assistant_logs` | Minimized AI Assistant Q&A log | Stores `input_hash` (SHA-256), `topic_category`, `risk_level`, `age_group`, `has_embedded_url`, `sensitive_redacted` — **no raw questions or OTPs** |
 | `user_sessions` | Refresh-token session tracking | `UNIQUE(refresh_token_hash)`, `revoked_at`, `expires_at`, cascade delete |
 | `password_reset_tokens` | Single-use opaque reset tokens | `UNIQUE(token_hash)`, `used_at`, `expires_at` |
 | `schools` | Registered school entities | `UNIQUE(code)`, `is_active` |

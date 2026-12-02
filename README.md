@@ -1,6 +1,6 @@
-# KidShield – Children's Digital Safety & Cyberbullying Protection
+# KidShield – Universal Digital Safety & Cyber Threat Protection
 
-KidShield is a full-stack, privacy-preserving digital safety platform for children, parents/guardians, teachers, and school administrators. It combines an explainable NLP cyberbullying detector, an SSRF-hardened URL safety inspector, calm age-tiered explanations, voluntary safety reporting, consent-governed guardian alerts, interactive digital safety lessons, and role-scoped dashboards.
+KidShield is a full-stack, privacy-preserving digital safety platform for children (`7–12`), teenagers (`13–17`), young adults (`18–25`), adults (`26–59`), senior citizens (`60+`), parents/guardians, teachers, working professionals, and school administrators. It combines a 15-category explainable NLP threat detector, an interactive AI Digital Safety Assistant, an SSRF-hardened URL inspector, Senior/Accessible Readable Mode, voluntary incident reporting, consent-governed guardian alerts, 14 safety learning modules, and role-scoped dashboards.
 
 ## Architecture & Directory Structure
 - `frontend/`: React 18 + TypeScript + Vite + Tailwind CSS + Recharts + Axios SPA (`18` pages, role-protected routes).
