@@ -1,0 +1,101 @@
+{
+  "info": {
+    "name": "KidShield API v1",
+    "_postman_id": "a6f7f1f0-2b30-4f7c-8f65-1b95e92c8001",
+    "description": "Postman-compatible API test collection for KidShield backend endpoints.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8000/api/v1" },
+    { "key": "accessToken", "value": "" },
+    { "key": "refreshToken", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth - Register Child",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"postman_child@example.com\",\n  \"password\": \"StrongPass123\",\n  \"full_name\": \"Postman Child\",\n  \"role\": \"child\",\n  \"age_group\": \"11_13\",\n  \"privacy_accepted\": true\n}"
+        }
+      }
+    },
+    {
+      "name": "Auth - Login",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"postman_child@example.com\",\n  \"password\": \"StrongPass123\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Analyze - Text Safety",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+        ],
+        "url": "{{baseUrl}}/analyze/text",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"text\": \"Nobody likes you. Don't come to school tomorrow.\",\n  \"age_group\": \"11_13\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Analyze - URL Safety",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+        ],
+        "url": "{{baseUrl}}/analyze/url",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"url\": \"https://r0blox-login.xyz/claim\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Reports - Submit Report",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": "{{baseUrl}}/reports",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            { "key": "category", "value": "cyberbullying", "type": "text" },
+            { "key": "severity_level", "value": "medium", "type": "text" },
+            { "key": "description", "value": "Repeated insults in group chat", "type": "text" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Learning - List Modules",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": "{{baseUrl}}/learning/modules"
+      }
+    },
+    {
+      "name": "Privacy - Preferences",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": "{{baseUrl}}/privacy/preferences"
+      }
+    }
+  ]
+}
