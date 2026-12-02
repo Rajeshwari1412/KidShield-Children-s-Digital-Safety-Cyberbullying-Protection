@@ -1,0 +1,59 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-kidshield}
+      POSTGRES_USER: ${POSTGRES_USER:-kidshield}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-kidshield_dev_pass}
+    ports:
+      - "5432:5432"
+    volumes:
+      - kidshield_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-kidshield} -d ${POSTGRES_DB:-kidshield}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ..
+      dockerfile: deployment/Dockerfile.backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ENVIRONMENT: ${ENVIRONMENT:-production}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-kidshield}:${POSTGRES_PASSWORD:-kidshield_dev_pass}@postgres:5432/${POSTGRES_DB:-kidshield}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set a strong 64-char JWT_SECRET_KEY}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:3000}
+      ML_MODEL_DIR: /app/ml-engine/saved_models
+      ATTACHMENT_STORAGE_DIR: /app/backend/storage/attachments
+      URL_ENABLE_LIVE_HEAD_CHECK: "false"
+    ports:
+      - "8000:8000"
+    volumes:
+      - kidshield_attachments:/app/backend/storage/attachments
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/health')\""]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: deployment/Dockerfile.frontend
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000/api/v1}
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "3000:80"
+
+volumes:
+  kidshield_pgdata:
+  kidshield_attachments:
