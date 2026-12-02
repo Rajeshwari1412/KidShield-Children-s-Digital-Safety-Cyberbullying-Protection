@@ -1,0 +1,8 @@
+scikit-learn==1.6.1
+numpy==2.2.2
+pandas==2.2.3
+joblib==1.4.2
+pytest==8.3.4
+# Optional Hugging Face Transformer benchmarking track (CPU-compatible):
+# transformers==4.48.1
+# torch==2.5.1
