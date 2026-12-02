@@ -6,6 +6,8 @@ import type { UrlAnalysisResponse } from "../types";
 
 const SAMPLE_URLS = [
   { label: "Lookalike Phishing", url: "https://r0blox-login.xyz/claim-prize?token=abc" },
+  { label: "Fake Bank KYC Link", url: "https://sbi-kyc-verify.xyz/login" },
+  { label: "Shortened Link", url: "https://bit.ly/3xFakeOffer" },
   { label: "Unverified Public Link", url: "https://example.org/math-notes" },
   { label: "Suspicious IP Link", url: "http://198.51.100.25/verify-password" },
 ];

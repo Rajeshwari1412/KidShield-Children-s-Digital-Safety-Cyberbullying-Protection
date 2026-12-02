@@ -19,6 +19,8 @@ interface AdminOverview {
   total_reports: number;
   report_status_breakdown: Array<{ status: string; count: number }>;
   detection_category_breakdown: Array<{ category: string; count: number }>;
+  weekly_trend?: Array<{ day: string; analyses: number; concerns: number; reports: number }>;
+  monthly_trend?: Array<{ week: string; analyses: number; reports: number }>;
   active_model: {
     version_tag?: string;
     model_type?: string;
@@ -238,6 +240,47 @@ export const AdminDashboard: React.FC = () => {
               )}
             </section>
           </div>
+
+          {(overview.weekly_trend?.length || overview.monthly_trend?.length) && (
+            <div className="grid gap-6 lg:grid-cols-2">
+              {overview.weekly_trend && (
+                <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                  <h2 className="font-bold text-slate-900">Weekly Safety Activity Trend (7 Days)</h2>
+                  <div className="mt-3 h-52">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={overview.weekly_trend}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                        <XAxis dataKey="day" tick={{ fontSize: 11 }} />
+                        <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                        <Tooltip />
+                        <Bar dataKey="analyses" fill="#2b7de9" name="Checks" radius={[4, 4, 0, 0]} />
+                        <Bar dataKey="concerns" fill="#d97706" name="Concerns" radius={[4, 4, 0, 0]} />
+                        <Bar dataKey="reports" fill="#1c9c6c" name="Reports" radius={[4, 4, 0, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </section>
+              )}
+
+              {overview.monthly_trend && (
+                <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                  <h2 className="font-bold text-slate-900">Monthly Safety Trend (4 Weeks)</h2>
+                  <div className="mt-3 h-52">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={overview.monthly_trend}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                        <XAxis dataKey="week" tick={{ fontSize: 11 }} />
+                        <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                        <Tooltip />
+                        <Bar dataKey="analyses" fill="#2b7de9" name="Checks" radius={[4, 4, 0, 0]} />
+                        <Bar dataKey="reports" fill="#1c9c6c" name="Reports" radius={[4, 4, 0, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </section>
+              )}
+            </div>
+          )}
         </>
       )}
 

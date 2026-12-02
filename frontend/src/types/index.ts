@@ -1,11 +1,32 @@
-export type UserRole = "child" | "parent" | "teacher" | "admin";
-export type AgeGroup = "7_10" | "11_13" | "14_17" | "adult";
+export type UserRole =
+  | "child"
+  | "teen"
+  | "young_adult"
+  | "adult"
+  | "senior"
+  | "parent"
+  | "teacher"
+  | "professional"
+  | "admin";
+
+export type AgeGroup =
+  | "7_10"
+  | "7_12"
+  | "11_13"
+  | "13_17"
+  | "14_17"
+  | "18_25"
+  | "26_59"
+  | "60_plus"
+  | "adult";
 
 export interface User {
   id: string;
   email: string;
   full_name: string;
   role: UserRole;
+  user_segment?: string;
+  accessibility_mode?: boolean;
   is_active: boolean;
   is_verified: boolean;
   age_group?: AgeGroup | null;
@@ -49,6 +70,44 @@ export interface UrlAnalysisResponse {
   recommended_actions: string[];
   disclaimer: string;
   alert_created: boolean;
+}
+
+export interface AssistantAskResponse {
+  log_id: string;
+  topic_category: string;
+  topic_label: string;
+  risk_level: string;
+  confidence_score: number;
+  is_uncertain: boolean;
+  answer: string;
+  checklist: string[];
+  extracted_urls: string[];
+  url_findings: Array<{
+    normalized_host: string;
+    risk_classification: string;
+    indicators: string[];
+  }>;
+  sensitive_redacted: boolean;
+  disclaimer: string;
+}
+
+export interface PersonalizedDashboardData {
+  user_segment: string;
+  age_group: string;
+  accessibility_mode: boolean;
+  headline: string;
+  subtitle: string;
+  safety_tips: string[];
+  stats: {
+    text_checks_total: number;
+    text_checks_7d: number;
+    url_checks_total: number;
+    assistant_queries_total: number;
+    reports_total: number;
+    completed_lessons: number;
+    total_lessons: number;
+  };
+  category_distribution: Array<{ category: string; count: number }>;
 }
 
 export interface SafetyReport {

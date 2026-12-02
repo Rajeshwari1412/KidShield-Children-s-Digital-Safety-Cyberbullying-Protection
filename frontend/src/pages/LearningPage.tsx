@@ -6,6 +6,7 @@ import type { LearningModule, QuizSubmissionResponse } from "../types";
 export const LearningPage: React.FC = () => {
   const [modules, setModules] = useState<LearningModule[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [topicFilter, setTopicFilter] = useState<string>("all");
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [quizResult, setQuizResult] = useState<QuizSubmissionResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -27,7 +28,22 @@ export const LearningPage: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const currentModule = modules.find((m) => m.id === selectedId) || null;
+  const filteredModules = modules.filter((m) => {
+    if (topicFilter === "all") return true;
+    if (topicFilter === "scams_upi") {
+      return ["scams", "phishing_links", "upi_payment", "otp_security"].includes(m.topic);
+    }
+    if (topicFilter === "jobs_work") {
+      return ["fake_jobs", "social_engineering"].includes(m.topic);
+    }
+    if (topicFilter === "senior_impersonation") {
+      return ["impersonation", "senior_safety"].includes(m.topic);
+    }
+    return ["cyberbullying", "passwords", "privacy", "communication", "reporting", "trusted_adults"].includes(m.topic);
+  });
+
+  const currentModule =
+    filteredModules.find((m) => m.id === selectedId) || filteredModules[0] || null;
   const completedCount = modules.filter((m) => m.completed).length;
 
   const handleSubmitQuiz = async (e: React.FormEvent) => {
@@ -67,9 +83,36 @@ export const LearningPage: React.FC = () => {
         </div>
       </div>
 
+      <div className="flex flex-wrap gap-2">
+        {[
+          ["all", "All Lessons"],
+          ["youth", "Bullying, Privacy & Passwords"],
+          ["scams_upi", "UPI, OTP & Phishing"],
+          ["jobs_work", "Fake Jobs & Workplace"],
+          ["senior_impersonation", "Senior & Impersonation"],
+        ].map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => {
+              setTopicFilter(key);
+              setAnswers({});
+              setQuizResult(null);
+            }}
+            className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
+              topicFilter === key
+                ? "border-shield-600 bg-shield-600 text-white"
+                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
       <div className="grid gap-6 lg:grid-cols-3">
         <aside className="space-y-2">
-          {modules.map((mod) => {
+          {filteredModules.map((mod) => {
             const isSelected = mod.id === currentModule?.id;
             return (
               <button

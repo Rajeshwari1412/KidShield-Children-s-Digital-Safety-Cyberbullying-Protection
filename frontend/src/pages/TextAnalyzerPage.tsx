@@ -12,8 +12,16 @@ const SAMPLE_EXAMPLES = [
     text: "Nobody likes you. Don't come to school tomorrow.",
   },
   {
-    label: "Personal Info Request",
-    text: "Tell me your home address and send me your password so I can gift you coins.",
+    label: "Fake Internship Fee",
+    text: "Congratulations! You are selected for a remote internship paying Rs 45,000/month, pay Rs 1,500 registration fee.",
+  },
+  {
+    label: "UPI Refund / QR Trap",
+    text: "Scan this QR code right now and type your 6-digit UPI PIN so the cashback credits to your bank.",
+  },
+  {
+    label: "Digital Arrest Impersonation",
+    text: "This is Cyber Crime Police calling: you are under digital arrest, transfer money to avoid warrant.",
   },
   {
     label: "Friendly / Class Project",
@@ -112,10 +120,11 @@ export const TextAnalyzerPage: React.FC = () => {
                 onChange={(e) => setAgeGroup(e.target.value as AgeGroup)}
                 className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700"
               >
-                <option value="7_10">Ages 7–10 (Simple)</option>
-                <option value="11_13">Ages 11–13 (Pre-teen)</option>
-                <option value="14_17">Ages 14–17 (Teen)</option>
-                <option value="adult">Parent / Teacher</option>
+                <option value="7_12">Child (7–12)</option>
+                <option value="13_17">Teen (13–17)</option>
+                <option value="18_25">Young Adult (18–25)</option>
+                <option value="26_59">Adult / Professional (26–59)</option>
+                <option value="60_plus">Senior Citizen (60+)</option>
               </select>
             </div>
 

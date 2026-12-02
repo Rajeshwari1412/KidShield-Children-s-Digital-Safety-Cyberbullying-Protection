@@ -9,6 +9,8 @@ import { LoginPage } from "./pages/LoginPage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { ForgotResetPasswordPage } from "./pages/ForgotResetPasswordPage";
 import { ChildDashboard } from "./pages/ChildDashboard";
+import { UniversalDashboard } from "./pages/UniversalDashboard";
+import { SafetyAssistantPage } from "./pages/SafetyAssistantPage";
 import { TextAnalyzerPage } from "./pages/TextAnalyzerPage";
 import { UrlCheckerPage } from "./pages/UrlCheckerPage";
 import { SafetyReportPage } from "./pages/SafetyReportPage";
@@ -22,6 +24,17 @@ import { ProfilePage } from "./pages/ProfilePage";
 import { PrivacySettingsPage } from "./pages/PrivacySettingsPage";
 import { HelpPage } from "./pages/HelpPage";
 import { NotFoundPage, UnauthorizedPage } from "./pages/ErrorPages";
+
+const UNIVERSAL_MEMBER_ROLES = [
+  "child",
+  "teen",
+  "young_adult",
+  "adult",
+  "senior",
+  "parent",
+  "teacher",
+  "professional",
+] as const;
 
 export const AppRoutes: React.FC = () => (
   <AppLayout>
@@ -37,15 +50,33 @@ export const AppRoutes: React.FC = () => (
       <Route
         path="/child"
         element={
-          <ProtectedRoute allowedRoles={["child"]}>
+          <ProtectedRoute allowedRoles={["child", "teen"]}>
             <ChildDashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/dashboard"
+        element={
+          <ProtectedRoute
+            allowedRoles={["child", "teen", "young_adult", "adult", "senior", "professional"]}
+          >
+            <UniversalDashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/assistant"
+        element={
+          <ProtectedRoute allowedRoles={[...UNIVERSAL_MEMBER_ROLES]}>
+            <SafetyAssistantPage />
           </ProtectedRoute>
         }
       />
       <Route
         path="/analyze/text"
         element={
-          <ProtectedRoute allowedRoles={["child", "parent", "teacher"]}>
+          <ProtectedRoute allowedRoles={[...UNIVERSAL_MEMBER_ROLES]}>
             <TextAnalyzerPage />
           </ProtectedRoute>
         }
@@ -53,7 +84,7 @@ export const AppRoutes: React.FC = () => (
       <Route
         path="/analyze/url"
         element={
-          <ProtectedRoute allowedRoles={["child", "parent", "teacher"]}>
+          <ProtectedRoute allowedRoles={[...UNIVERSAL_MEMBER_ROLES]}>
             <UrlCheckerPage />
           </ProtectedRoute>
         }
@@ -61,7 +92,7 @@ export const AppRoutes: React.FC = () => (
       <Route
         path="/report"
         element={
-          <ProtectedRoute allowedRoles={["child", "parent", "teacher"]}>
+          <ProtectedRoute allowedRoles={[...UNIVERSAL_MEMBER_ROLES]}>
             <SafetyReportPage />
           </ProtectedRoute>
         }
@@ -69,7 +100,7 @@ export const AppRoutes: React.FC = () => (
       <Route
         path="/learn"
         element={
-          <ProtectedRoute allowedRoles={["child", "teacher"]}>
+          <ProtectedRoute allowedRoles={[...UNIVERSAL_MEMBER_ROLES]}>
             <LearningPage />
           </ProtectedRoute>
         }

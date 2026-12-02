@@ -6,18 +6,20 @@ import { api } from "../services/api";
 import type { AgeGroup } from "../types";
 
 export const ProfilePage: React.FC = () => {
-  const { user, refreshProfile, logout } = useAuth();
+  const { user, refreshProfile, logout, accessibleMode, toggleAccessibleMode } = useAuth();
   const navigate = useNavigate();
 
   const [fullName, setFullName] = useState(user?.full_name || "");
   const [displayAlias, setDisplayAlias] = useState(user?.display_alias || "");
   const [ageGroup, setAgeGroup] = useState<AgeGroup>(
-    (user?.age_group as AgeGroup) || "11_13"
+    (user?.age_group as AgeGroup) || "26_59"
   );
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const isMinor = user?.role === "child" || user?.role === "teen";
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -26,9 +28,9 @@ export const ProfilePage: React.FC = () => {
     try {
       await api.patch("/auth/me", {
         full_name: fullName.trim(),
-        ...(user?.role === "child"
-          ? { display_alias: displayAlias.trim(), age_group: ageGroup }
-          : {}),
+        age_group: ageGroup,
+        accessibility_mode: accessibleMode,
+        ...(isMinor && displayAlias.trim() ? { display_alias: displayAlias.trim() } : {}),
       });
       await refreshProfile();
       setStatusMsg("Profile updated successfully.");
@@ -82,7 +84,7 @@ export const ProfilePage: React.FC = () => {
           <div>
             <h1 className="text-2xl font-bold text-slate-900">Account Profile</h1>
             <p className="text-sm text-slate-500">
-              {user?.email} · Role: <span className="uppercase">{user?.role}</span>
+              {user?.email} · Segment: <span className="uppercase">{user?.role.replace("_", " ")}</span>
             </p>
           </div>
         </div>
@@ -100,7 +102,7 @@ export const ProfilePage: React.FC = () => {
       )}
 
       <form onSubmit={handleSaveProfile} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
-        <h2 className="text-lg font-bold text-slate-900">Personal Details</h2>
+        <h2 className="text-lg font-bold text-slate-900">Personal &amp; Accessibility Details</h2>
         <div>
           <label htmlFor="profile-name" className="block text-sm font-medium text-slate-700">
             Full Name
@@ -115,8 +117,30 @@ export const ProfilePage: React.FC = () => {
           />
         </div>
 
-        {user?.role === "child" && (
-          <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="profile-age" className="block text-sm font-medium text-slate-700">
+              Age Group
+            </label>
+            <select
+              id="profile-age"
+              value={ageGroup}
+              onChange={(e) => setAgeGroup(e.target.value as AgeGroup)}
+              className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm"
+            >
+              <option value="7_12">7–12 years</option>
+              <option value="13_17">13–17 years</option>
+              {!isMinor && (
+                <>
+                  <option value="18_25">18–25 years</option>
+                  <option value="26_59">26–59 years</option>
+                  <option value="60_plus">60+ years</option>
+                </>
+              )}
+            </select>
+          </div>
+
+          {isMinor && (
             <div>
               <label htmlFor="profile-alias" className="block text-sm font-medium text-slate-700">
                 Friendly Display Nickname
@@ -129,23 +153,17 @@ export const ProfilePage: React.FC = () => {
                 className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
               />
             </div>
-            <div>
-              <label htmlFor="profile-age" className="block text-sm font-medium text-slate-700">
-                Age Group
-              </label>
-              <select
-                id="profile-age"
-                value={ageGroup}
-                onChange={(e) => setAgeGroup(e.target.value as AgeGroup)}
-                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm"
-              >
-                <option value="7_10">7–10 years</option>
-                <option value="11_13">11–13 years</option>
-                <option value="14_17">14–17 years</option>
-              </select>
-            </div>
-          </div>
-        )}
+          )}
+        </div>
+
+        <label className="flex items-center gap-2.5 text-sm text-slate-700">
+          <input
+            type="checkbox"
+            checked={accessibleMode}
+            onChange={() => void toggleAccessibleMode()}
+          />
+          <span>Enable Large Text &amp; High-Readability Mode</span>
+        </label>
 
         <button
           type="submit"

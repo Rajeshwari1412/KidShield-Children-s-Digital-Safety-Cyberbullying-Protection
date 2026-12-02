@@ -248,4 +248,246 @@ describe("KidShield Frontend Core Flows", () => {
       expect(screen.getByText(/KS-20261202-ABC123/i)).toBeInTheDocument();
     });
   });
+
+  it("renders parent dashboard with linked child summary and privacy note", async () => {
+    setStoredTokens("fake-access", "fake-refresh");
+    mockedApi.get
+      .mockResolvedValueOnce({
+        data: {
+          id: "p1",
+          email: "parent@example.com",
+          full_name: "Neha Sen",
+          role: "parent",
+          is_active: true,
+          is_verified: true,
+          created_at: new Date().toISOString(),
+        },
+      })
+      .mockResolvedValueOnce({
+        data: {
+          children: [
+            {
+              relationship_id: "rel1",
+              child_id: "c1",
+              display_alias: "Kabir",
+              age_group: "11_13",
+              status: "verified",
+              total_analyses_7d: 5,
+              total_alerts_unread: 1,
+              repeated_concern_flag: false,
+              risk_distribution: [{ category: "harassment", count: 1 }],
+              weekly_trend: [],
+            },
+          ],
+          recent_reports: [],
+          privacy_note: "Only safety summaries and consent-approved reports are shown.",
+        },
+      });
+
+    renderWithRoute("/parent");
+    await waitFor(() => {
+      expect(screen.getByText(/Parent & Guardian Dashboard/i)).toBeInTheDocument();
+      expect(screen.getByText("Kabir")).toBeInTheDocument();
+    });
+  });
+
+  it("renders teacher dashboard with assigned student groups", async () => {
+    setStoredTokens("fake-access", "fake-refresh");
+    mockedApi.get
+      .mockResolvedValueOnce({
+        data: {
+          id: "t1",
+          email: "teacher@example.com",
+          full_name: "Mr. Verma",
+          role: "teacher",
+          is_active: true,
+          is_verified: true,
+          created_at: new Date().toISOString(),
+        },
+      })
+      .mockResolvedValueOnce({
+        data: {
+          assigned_groups: ["Grade 6B"],
+          assigned_student_count: 1,
+          students: [
+            { student_id: "c1", display_alias: "Kabir", group_name: "Grade 6B", report_count: 2 },
+          ],
+          total_reports: 2,
+          open_reports: 1,
+          status_breakdown: [],
+          category_breakdown: [],
+          weekly_trend: [],
+          educational_resources: [],
+        },
+      });
+
+    renderWithRoute("/teacher");
+    await waitFor(() => {
+      expect(screen.getByText(/Teacher Safeguarding Dashboard/i)).toBeInTheDocument();
+      expect(screen.getByText("Kabir")).toBeInTheDocument();
+    });
+  });
+
+  it("renders admin dashboard with ML evaluation metrics and trends", async () => {
+    setStoredTokens("fake-access", "fake-refresh");
+    mockedApi.get
+      .mockResolvedValueOnce({
+        data: {
+          id: "a1",
+          email: "admin@kidshield.local",
+          full_name: "Platform Admin",
+          role: "admin",
+          is_active: true,
+          is_verified: true,
+          created_at: new Date().toISOString(),
+        },
+      })
+      .mockResolvedValueOnce({
+        data: {
+          system_health: "healthy",
+          user_counts: { child: 1, parent: 1 },
+          total_text_analyses: 4,
+          total_url_analyses: 2,
+          total_reports: 1,
+          report_status_breakdown: [],
+          detection_category_breakdown: [],
+          weekly_trend: [],
+          monthly_trend: [],
+          active_model: {
+            version_tag: "tfidf_logreg_v1",
+            model_type: "tfidf_logreg",
+            metrics: { f1_macro: 0.7673 },
+          },
+          privacy_note: "Aggregated metadata only.",
+        },
+      })
+      .mockResolvedValueOnce({ data: [] })
+      .mockResolvedValueOnce({ data: [] })
+      .mockResolvedValueOnce({ data: [] });
+
+    renderWithRoute("/admin");
+    await waitFor(() => {
+      expect(screen.getByText(/Administrator Governance/i)).toBeInTheDocument();
+      expect(screen.getByText(/tfidf_logreg_v1/i)).toBeInTheDocument();
+    });
+  });
+
+  it("renders universal senior dashboard and toggles readable accessibility mode", async () => {
+    const user = userEvent.setup();
+    setStoredTokens("fake-access", "fake-refresh");
+    mockedApi.get
+      .mockResolvedValueOnce({
+        data: {
+          id: "s1",
+          email: "senior@example.com",
+          full_name: "Ramesh Kulkarni",
+          role: "senior",
+          age_group: "60_plus",
+          user_segment: "senior",
+          accessibility_mode: true,
+          is_active: true,
+          is_verified: true,
+          created_at: new Date().toISOString(),
+        },
+      })
+      .mockResolvedValueOnce({
+        data: {
+          user_segment: "senior",
+          age_group: "60_plus",
+          accessibility_mode: true,
+          headline: "Senior Scam Shield & Calm Support",
+          subtitle: "Clear, simple checks for phone calls and UPI links.",
+          safety_tips: ["Police or RBI NEVER conduct digital arrests."],
+          stats: {
+            text_checks_total: 2,
+            text_checks_7d: 2,
+            url_checks_total: 1,
+            assistant_queries_total: 1,
+            reports_total: 0,
+            completed_lessons: 1,
+            total_lessons: 14,
+          },
+          category_distribution: [],
+        },
+      });
+
+    renderWithRoute("/dashboard");
+    await waitFor(() => {
+      expect(screen.getByText(/Senior Scam Shield & Calm Support/i)).toBeInTheDocument();
+      expect(screen.getByText(/Large Text On/i)).toBeInTheDocument();
+    });
+
+    mockedApi.patch.mockResolvedValueOnce({
+      data: {
+        id: "s1",
+        email: "senior@example.com",
+        full_name: "Ramesh Kulkarni",
+        role: "senior",
+        accessibility_mode: false,
+        is_active: true,
+        is_verified: true,
+        created_at: new Date().toISOString(),
+      },
+    });
+    await user.click(screen.getByRole("button", { name: /Large Text On/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Readable Mode/i)).toBeInTheDocument();
+    });
+  });
+
+  it("runs AI Digital Safety Assistant Q&A and displays embedded URL finding", async () => {
+    const user = userEvent.setup();
+    setStoredTokens("fake-access", "fake-refresh");
+    mockedApi.get.mockResolvedValueOnce({
+      data: {
+        id: "ya1",
+        email: "ya@example.com",
+        full_name: "Ananya Roy",
+        role: "young_adult",
+        age_group: "18_25",
+        accessibility_mode: false,
+        is_active: true,
+        is_verified: true,
+        created_at: new Date().toISOString(),
+      },
+    });
+    mockedApi.post.mockResolvedValueOnce({
+      data: {
+        log_id: "log1",
+        topic_category: "upi_payment_fraud",
+        topic_label: "Suspected UPI / QR / payment fraud",
+        risk_level: "urgent_human_review",
+        confidence_score: 0.9,
+        is_uncertain: false,
+        answer: "Never enter your UPI PIN to receive money or a refund.",
+        checklist: ["Decline unexpected collect requests immediately."],
+        extracted_urls: ["https://paytm-refund.xyz/claim"],
+        url_findings: [
+          {
+            normalized_host: "paytm-refund.xyz",
+            risk_classification: "high_risk",
+            indicators: ["brand_impersonation_domain:paytm.com"],
+          },
+        ],
+        sensitive_redacted: false,
+        disclaimer: "Automated safety guidance.",
+      },
+    });
+
+    renderWithRoute("/assistant");
+    await waitFor(() => {
+      expect(screen.getByText(/AI Digital Safety Assistant/i)).toBeInTheDocument();
+    });
+
+    await user.type(
+      screen.getByLabelText(/Your question or pasted message/i),
+      "Should I enter UPI PIN on https://paytm-refund.xyz/claim?"
+    );
+    await user.click(screen.getByRole("button", { name: /Ask AI Safety Assistant/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Suspected UPI \/ QR \/ payment fraud/i)).toBeInTheDocument();
+      expect(screen.getByText("paytm-refund.xyz")).toBeInTheDocument();
+    });
+  });
 });

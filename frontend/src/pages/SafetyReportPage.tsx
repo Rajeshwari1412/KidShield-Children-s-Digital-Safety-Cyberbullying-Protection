@@ -6,9 +6,15 @@ import type { SafetyReport } from "../types";
 const REPORT_CATEGORIES = [
   { value: "cyberbullying", label: "Cyberbullying" },
   { value: "threatening_messages", label: "Threatening messages" },
-  { value: "suspicious_links", label: "Suspicious links" },
+  { value: "suspicious_links", label: "Suspicious links / phishing" },
   { value: "online_harassment", label: "Online harassment" },
   { value: "personal_info_request", label: "Requests for personal information" },
+  { value: "online_scam", label: "Online scam / advance-fee fraud" },
+  { value: "fake_job_offer", label: "Fake job or internship offer" },
+  { value: "upi_payment_fraud", label: "UPI / QR / payment fraud" },
+  { value: "otp_account_security", label: "OTP / remote-access / account takeover" },
+  { value: "identity_theft", label: "Identity theft / impersonation" },
+  { value: "social_engineering", label: "Social engineering / pretexting" },
   { value: "other", label: "Other uncomfortable interaction" },
 ];
 

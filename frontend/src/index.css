@@ -7,3 +7,21 @@
     @apply bg-slate-50 text-slate-800;
   }
 }
+
+html.accessible-mode {
+  font-size: 18px;
+}
+
+html.accessible-mode body {
+  background-color: #ffffff;
+  color: #0f172a;
+}
+
+html.accessible-mode a:focus-visible,
+html.accessible-mode button:focus-visible,
+html.accessible-mode input:focus-visible,
+html.accessible-mode select:focus-visible,
+html.accessible-mode textarea:focus-visible {
+  outline: 3px solid #1d63c7;
+  outline-offset: 2px;
+}

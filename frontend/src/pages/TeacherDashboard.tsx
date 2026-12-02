@@ -25,6 +25,7 @@ interface TeacherDashboardData {
   open_reports: number;
   status_breakdown: Array<{ status: string; count: number }>;
   category_breakdown: Array<{ category: string; count: number }>;
+  weekly_trend?: Array<{ day: string; reports: number }>;
   educational_resources: Array<{ title: string; summary: string }>;
 }
 
@@ -130,6 +131,23 @@ export const TeacherDashboard: React.FC = () => {
           )}
         </section>
       </div>
+
+      {data.weekly_trend && data.weekly_trend.length > 0 && (
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h2 className="font-bold text-slate-900">7-Day Group Report Trend</h2>
+          <div className="mt-3 h-48">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={data.weekly_trend}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                <XAxis dataKey="day" tick={{ fontSize: 11 }} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                <Tooltip />
+                <Bar dataKey="reports" fill="#1c9c6c" name="Reports" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </section>
+      )}
 
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">

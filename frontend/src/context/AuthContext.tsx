@@ -10,12 +10,15 @@ interface RegisterPayload {
   age_group?: AgeGroup;
   display_alias?: string;
   school_code?: string;
+  accessibility_mode?: boolean;
   privacy_accepted: boolean;
 }
 
 interface AuthContextValue {
   user: User | null;
   loading: boolean;
+  accessibleMode: boolean;
+  toggleAccessibleMode: () => Promise<void>;
   login: (email: string, password: string) => Promise<User>;
   register: (payload: RegisterPayload) => Promise<User>;
   logout: () => Promise<void>;
@@ -23,10 +26,19 @@ interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+const ACCESSIBLE_KEY = "kidshield_accessible_mode";
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [accessibleMode, setAccessibleMode] = useState<boolean>(() => {
+    return localStorage.getItem(ACCESSIBLE_KEY) === "true";
+  });
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("accessible-mode", accessibleMode);
+    localStorage.setItem(ACCESSIBLE_KEY, String(accessibleMode));
+  }, [accessibleMode]);
 
   const refreshProfile = useCallback(async () => {
     const { accessToken } = getStoredTokens();
@@ -38,6 +50,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const res = await api.get<User>("/auth/me");
       setUser(res.data);
+      if (typeof res.data.accessibility_mode === "boolean") {
+        setAccessibleMode(res.data.accessibility_mode);
+      }
     } catch {
       clearStoredTokens();
       setUser(null);
@@ -54,6 +69,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const res = await api.post<TokenResponse>("/auth/login", { email, password });
     setStoredTokens(res.data.access_token, res.data.refresh_token);
     setUser(res.data.user);
+    if (typeof res.data.user.accessibility_mode === "boolean") {
+      setAccessibleMode(res.data.user.accessibility_mode);
+    }
     return res.data.user;
   };
 
@@ -61,7 +79,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const res = await api.post<TokenResponse>("/auth/register", payload);
     setStoredTokens(res.data.access_token, res.data.refresh_token);
     setUser(res.data.user);
+    if (typeof res.data.user.accessibility_mode === "boolean") {
+      setAccessibleMode(res.data.user.accessibility_mode);
+    }
     return res.data.user;
+  };
+
+  const toggleAccessibleMode = async () => {
+    const next = !accessibleMode;
+    setAccessibleMode(next);
+    if (user) {
+      try {
+        const res = await api.patch<User>("/auth/me", { accessibility_mode: next });
+        setUser(res.data);
+      } catch {
+        // Keep local toggle active even if network fails
+      }
+    }
   };
 
   const logout = async () => {
@@ -79,7 +113,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, refreshProfile }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        loading,
+        accessibleMode,
+        toggleAccessibleMode,
+        login,
+        register,
+        logout,
+        refreshProfile,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

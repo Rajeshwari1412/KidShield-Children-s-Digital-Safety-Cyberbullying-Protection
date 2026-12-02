@@ -3,21 +3,46 @@ import { Link, useNavigate } from "react-router-dom";
 import { UserPlus, AlertCircle } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { getDashboardHome } from "../components/ProtectedRoute";
-import type { AgeGroup } from "../types";
+import type { AgeGroup, UserRole } from "../types";
+
+type RegisterRole = Exclude<UserRole, "admin">;
+
+const ROLE_OPTIONS: Array<{ value: RegisterRole; label: string; defaultAge: AgeGroup }> = [
+  { value: "child", label: "Child (7–12)", defaultAge: "7_12" },
+  { value: "teen", label: "Teenager (13–17)", defaultAge: "13_17" },
+  { value: "young_adult", label: "Young Adult (18–25)", defaultAge: "18_25" },
+  { value: "adult", label: "Adult (26–59)", defaultAge: "26_59" },
+  { value: "senior", label: "Senior Citizen (60+)", defaultAge: "60_plus" },
+  { value: "parent", label: "Parent / Guardian", defaultAge: "26_59" },
+  { value: "teacher", label: "Teacher / Educator", defaultAge: "26_59" },
+  { value: "professional", label: "Working Professional", defaultAge: "26_59" },
+];
 
 export const RegisterPage: React.FC = () => {
   const { register } = useAuth();
   const navigate = useNavigate();
-  const [role, setRole] = useState<"child" | "parent" | "teacher">("child");
+  const [role, setRole] = useState<RegisterRole>("child");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [ageGroup, setAgeGroup] = useState<AgeGroup>("11_13");
+  const [ageGroup, setAgeGroup] = useState<AgeGroup>("7_12");
   const [displayAlias, setDisplayAlias] = useState("");
   const [schoolCode, setSchoolCode] = useState("");
+  const [accessibilityMode, setAccessibilityMode] = useState(false);
   const [privacyAccepted, setPrivacyAccepted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  const handleSelectRole = (nextRole: RegisterRole) => {
+    setRole(nextRole);
+    const meta = ROLE_OPTIONS.find((r) => r.value === nextRole);
+    if (meta) {
+      setAgeGroup(meta.defaultAge);
+    }
+    if (nextRole === "senior") {
+      setAccessibilityMode(true);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -37,9 +62,10 @@ export const RegisterPage: React.FC = () => {
         password,
         full_name: fullName.trim(),
         role,
-        age_group: role === "child" ? ageGroup : "adult",
+        age_group: ageGroup,
         display_alias: displayAlias.trim() || undefined,
         school_code: schoolCode.trim() || undefined,
+        accessibility_mode: accessibilityMode,
         privacy_accepted: privacyAccepted,
       });
       navigate(getDashboardHome(user.role), { replace: true });
@@ -54,14 +80,16 @@ export const RegisterPage: React.FC = () => {
   };
 
   return (
-    <div className="mx-auto max-w-lg py-6">
+    <div className="mx-auto max-w-xl py-6">
       <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
         <div className="mb-6 text-center">
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-calm-50 text-calm-600">
             <UserPlus className="h-6 w-6" />
           </div>
           <h1 className="text-2xl font-bold text-slate-900">Create a KidShield Account</h1>
-          <p className="mt-1 text-sm text-slate-500">Choose your role to get the right safety experience</p>
+          <p className="mt-1 text-sm text-slate-500">
+            Personalized digital safety for every age group and role
+          </p>
         </div>
 
         {error && (
@@ -73,20 +101,20 @@ export const RegisterPage: React.FC = () => {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <span className="block text-sm font-medium text-slate-700">I am a:</span>
-            <div className="mt-2 grid grid-cols-3 gap-2">
-              {(["child", "parent", "teacher"] as const).map((r) => (
+            <span className="block text-sm font-medium text-slate-700">I am registering as:</span>
+            <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {ROLE_OPTIONS.map((opt) => (
                 <button
-                  key={r}
+                  key={opt.value}
                   type="button"
-                  onClick={() => setRole(r)}
-                  className={`rounded-xl border px-3 py-2.5 text-sm font-semibold capitalize transition ${
-                    role === r
+                  onClick={() => handleSelectRole(opt.value)}
+                  className={`rounded-xl border px-2.5 py-2 text-xs font-semibold transition ${
+                    role === opt.value
                       ? "border-shield-600 bg-shield-50 text-shield-700"
                       : "border-slate-200 text-slate-600 hover:bg-slate-50"
                   }`}
                 >
-                  {r}
+                  {opt.label}
                 </button>
               ))}
             </div>
@@ -107,8 +135,26 @@ export const RegisterPage: React.FC = () => {
             />
           </div>
 
-          {role === "child" && (
-            <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="reg-age" className="block text-sm font-medium text-slate-700">
+                Age Group
+              </label>
+              <select
+                id="reg-age"
+                value={ageGroup}
+                onChange={(e) => setAgeGroup(e.target.value as AgeGroup)}
+                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm"
+              >
+                <option value="7_12">7–12 years</option>
+                <option value="13_17">13–17 years</option>
+                <option value="18_25">18–25 years</option>
+                <option value="26_59">26–59 years</option>
+                <option value="60_plus">60+ years</option>
+              </select>
+            </div>
+
+            {(role === "child" || role === "teen") && (
               <div>
                 <label htmlFor="reg-alias" className="block text-sm font-medium text-slate-700">
                   Friendly Nickname (Optional)
@@ -122,25 +168,10 @@ export const RegisterPage: React.FC = () => {
                   placeholder="StarExplorer"
                 />
               </div>
-              <div>
-                <label htmlFor="reg-age" className="block text-sm font-medium text-slate-700">
-                  Age Group
-                </label>
-                <select
-                  id="reg-age"
-                  value={ageGroup}
-                  onChange={(e) => setAgeGroup(e.target.value as AgeGroup)}
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
-                >
-                  <option value="7_10">7–10 years</option>
-                  <option value="11_13">11–13 years</option>
-                  <option value="14_17">14–17 years</option>
-                </select>
-              </div>
-            </div>
-          )}
+            )}
+          </div>
 
-          {(role === "child" || role === "teacher") && (
+          {(role === "child" || role === "teen" || role === "teacher") && (
             <div>
               <label htmlFor="reg-school" className="block text-sm font-medium text-slate-700">
                 School Code (Optional)
@@ -173,7 +204,7 @@ export const RegisterPage: React.FC = () => {
 
           <div>
             <label htmlFor="reg-password" className="block text-sm font-medium text-slate-700">
-              Password (minimum 8 characters, include letters & numbers)
+              Password (minimum 8 characters, include letters &amp; numbers)
             </label>
             <input
               id="reg-password"
@@ -186,6 +217,16 @@ export const RegisterPage: React.FC = () => {
               placeholder="At least 8 characters"
             />
           </div>
+
+          <label className="flex items-center gap-2.5 text-xs font-medium text-slate-700">
+            <input
+              type="checkbox"
+              checked={accessibilityMode}
+              onChange={(e) => setAccessibilityMode(e.target.checked)}
+              className="rounded border-slate-300 text-shield-600"
+            />
+            <span>Enable Senior / Accessible Mode (larger text &amp; high-contrast focus)</span>
+          </label>
 
           <label className="flex items-start gap-2.5 rounded-xl bg-slate-50 p-3 text-xs text-slate-600">
             <input

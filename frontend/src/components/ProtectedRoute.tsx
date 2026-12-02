@@ -42,6 +42,12 @@ export function getDashboardHome(role: UserRole): string {
       return "/teacher";
     case "admin":
       return "/admin";
+    case "teen":
+    case "young_adult":
+    case "adult":
+    case "senior":
+    case "professional":
+      return "/dashboard";
     default:
       return "/";
   }
