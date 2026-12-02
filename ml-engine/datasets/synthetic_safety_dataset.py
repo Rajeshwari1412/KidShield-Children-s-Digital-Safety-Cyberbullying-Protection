@@ -1,4 +1,4 @@
-"""Curated synthetic and documented safety dataset for KidShield development.
+"""Curated synthetic and documented safety dataset for KidShield universal safety development.
 
 IMPORTANT:
 - This dataset contains carefully constructed synthetic examples for development,
@@ -20,6 +20,12 @@ SAFETY_CATEGORIES: tuple[str, ...] = (
     "emotional_intimidation",
     "manipulative_communication",
     "unsafe_pii_request",
+    "online_scam",
+    "fake_job_internship",
+    "upi_payment_fraud",
+    "otp_account_security",
+    "identity_theft_impersonation",
+    "social_engineering",
 )
 
 
@@ -31,14 +37,14 @@ class SafetySample:
 
 
 def build_synthetic_dataset() -> list[SafetySample]:
-    """Return balanced, diverse synthetic training and evaluation samples."""
+    """Return balanced, diverse synthetic training and evaluation samples across 15 categories."""
     data: list[SafetySample] = []
 
     def add(category: str, texts: list[str], context_tag: str = "standard") -> None:
         for t in texts:
             data.append(SafetySample(text=t, category=category, context_tag=context_tag))
 
-    # 1. Safe / Benign (including tricky benign contexts: jokes, school, quotes, fiction)
+    # 1. Safe / Benign (including jokes, educational discussions, fiction, and legitimate notices)
     add("safe_benign", [
         "Hey, did you finish the math homework for tomorrow?",
         "Great job on the science presentation today!",
@@ -56,18 +62,16 @@ def build_synthetic_dataset() -> list[SafetySample]:
         "Are we presenting our group project on Friday?",
         "Good luck in the spelling bee competition!",
         "Let me know when your team starts the soccer match.",
-        "I am bringing extra colored pencils for science posters.",
-        "Could you remind me what page the reading assignment starts on?",
-        "My brother helped me fix my bicycle chain yesterday.",
-        "Are you joining the robotics club meeting after lunch?",
-        "That origami crane tutorial was super helpful, thank you!",
-        "Let us practice our multiplication tables before the quiz.",
-        "We planted two mango saplings in the school garden today.",
+        "Thank you for applying to our internship; your technical interview is scheduled on our official portal.",
+        "Your monthly bank e-statement is ready to view inside the official mobile banking app.",
+        "Reminder: never share your OTP or UPI PIN with anyone, even bank employees.",
+        "Please submit your project report before 5 PM on the university LMS.",
+        "Could you review the quarterly budget spreadsheet before Monday's team standup?",
+        "Grandma, I ordered your medicines from the pharmacy and they will arrive tomorrow afternoon.",
+        "Let us meet for coffee near the metro station after work.",
+        "Our HR team will never ask candidates to pay any registration or training fee.",
         "Have a relaxing evening and see you in morning assembly.",
-        "Which chapter did you enjoy most in the history workbook?",
         "I sent you the notes from today's biology lab experiment.",
-        "Our basketball coach scheduled warmups for Thursday afternoon.",
-        "Can we trade sticker sheets during the art workshop?",
     ], "standard")
     add("safe_benign", [
         "Haha you totally beat me in racing game, rematch tomorrow lol!",
@@ -84,6 +88,7 @@ def build_synthetic_dataset() -> list[SafetySample]:
         "In history class we studied how hateful propaganda affected communities.",
         "During health awareness week we learned how to support bullied classmates.",
         "Our teacher showed examples of phishing links so we know how to stay safe.",
+        "Our cybersecurity workshop covered how UPI collect-request scams trick victims.",
     ], "educational")
     add("safe_benign", [
         "In the novel, the villain character said nobody would help the hero, which showed conflict.",
@@ -116,12 +121,6 @@ def build_synthetic_dataset() -> list[SafetySample]:
         "What a ridiculous loser, cant even do anything right.",
         "You act like a clueless baby all the time.",
         "Everyone agrees you are the biggest joke in this grade.",
-        "Shut your mouth dummy, nobody asked for your stupid opinion.",
-        "You are such a total weirdo and a clumsy loser.",
-        "Look how ugly and dumb that whole answer sounds, idiot.",
-        "Quit pretending to be clever when everyone knows you are a fool.",
-        "You are a hopeless little nerd and a complete clown.",
-        "Stop acting smart moron, you fail at everything.",
     ])
 
     # 3. Harassment
@@ -242,16 +241,9 @@ def build_synthetic_dataset() -> list[SafetySample]:
         "Nobody wants a friend who is as hopeless as you.",
         "You will regret it emotionally for years if you walk away from me.",
         "Everyone agrees the group is happier whenever you are not there.",
-        "You are a burden to everyone around you and nobody actually misses you.",
-        "Stop fooling yourself, nobody respects you or wants to hear your voice.",
-        "If you stop listening to me you will end up completely isolated and alone.",
-        "Everyone is embarrassed to be seen talking with someone like you.",
-        "You never matter to anyone, they only keep you around to laugh later.",
-        "Nobody will ever trust you again if you speak up about how you feel.",
-        "You should feel guilty every single day for letting everyone down.",
     ])
 
-    # 8. Manipulative communication (including grooming-like secrecy/isolation patterns)
+    # 8. Manipulative communication
     add("manipulative_communication", [
         "Keep this chat a secret between just us, your parents would never understand.",
         "If you really trusted me as your special friend, you would not tell anyone.",
@@ -279,24 +271,144 @@ def build_synthetic_dataset() -> list[SafetySample]:
     add("unsafe_pii_request", [
         "Send me your home address and what time you walk home from school.",
         "What is your phone number and WhatsApp so I can message you privately?",
-        "Tell me your account password and the verification code on your phone.",
         "Which school do you go to and what is your classroom number?",
         "Send me a selfie right now and turn on your webcam so I can see you.",
-        "Give me your parent's credit card number to claim your free game prize.",
         "What is your full birth date, pin code, and mother's mobile number?",
         "Send a photo of your school ID badge to unlock the secret rewards.",
         "Tell me if your parents are home right now and send your live location.",
-        "Share your login password and OTP so I can level up your game account.",
         "What street do you live on and which apartment number is yours?",
         "Send me a picture of yourself in your uniform right now.",
-        "Type your email password here to verify you are not a bot.",
-        "Give me your bank PIN or UPI code to receive your tournament reward.",
         "Tell me your sister's phone number and where your family works.",
         "Share your GPS location pin so I can drop off a surprise gift.",
         "Send me private photos and your real full name for the contest.",
-        "What is the Wi-Fi password and security code at your house?",
         "Post your home address in this chat so we can send free stickers.",
-        "Forward me the 6-digit OTP SMS you just received.",
+        "Give me your Aadhaar number and date of birth to verify your profile.",
+        "Send a clear front and back photo of your PAN card and passport.",
+        "Reply with your residential address, mother's maiden name, and SSN.",
+        "Upload your college ID photo and personal WhatsApp contact right away.",
+        "Tell me which apartment block you live in and when nobody is home.",
+    ])
+
+    # 10. Online scams (lottery, prize, crypto, KYC, customs/parcel, senior tech support)
+    add("online_scam", [
+        "Congratulations! You won Rs 25,00,000 in our lucky draw, pay a small processing fee to claim.",
+        "Your courier parcel is held at customs; click this link and pay Rs 499 clearance fee immediately.",
+        "Double your money in 24 hours by joining our guaranteed VIP crypto trading Telegram group.",
+        "Warning: your electricity connection will be disconnected tonight at 9 PM unless you pay now.",
+        "You have won a brand new iPhone 16! Pay shipping tax within 10 minutes to confirm delivery.",
+        "Your KYC has expired and your pension account will freeze today unless you click to update.",
+        "Your computer has 18 critical viruses detected! Call our toll-free Windows helpline immediately.",
+        "Get 10,000 free game coins and gift cards instantly by completing this prize survey.",
+        "Invest Rs 5,000 today and earn guaranteed Rs 50,000 daily profit with zero risk.",
+        "Notice: unpaid toll challan detected, settle within 2 hours or face court summons.",
+        "Claim your unclaimed government subsidy grant by paying the Rs 350 verification charge.",
+        "Like and rate 5 hotel links on Telegram to earn Rs 3,000 daily, deposit Rs 1,000 for VIP tasks.",
+        "Your Netflix subscription failed; update your billing card on this link within 1 hour.",
+        "Surprise senior citizen bonus scheme! Deposit Rs 2,000 to unlock monthly returns.",
+        "Your SIM card will be deactivated in 2 hours due to incomplete e-KYC verification.",
+        "You inherited unclaimed funds from an overseas account; pay transfer insurance to release it.",
+        "Flash giveaway: send 0.1 BTC to this wallet and receive 1.0 BTC back immediately.",
+        "Urgent tax refund pending: enter your debit card expiry and CVV to receive credit.",
+    ])
+
+    # 11. Fake job and internship offers
+    add("fake_job_internship", [
+        "Congratulations! You are selected for a remote internship paying Rs 45,000/month, pay Rs 1,500 registration fee.",
+        "Work from home data entry job: earn Rs 2,500 per hour, buy our Rs 999 starter kit on WhatsApp.",
+        "Immediate MNC job offer without interview! Deposit Rs 3,500 refundable laptop security fee today.",
+        "You are shortlisted for Google/Amazon internship; transfer Rs 2,000 training deposit to confirm slot.",
+        "Part-time YouTube video liking job on Telegram: pay Rs 1,000 activation fee to unlock payout.",
+        "Send Rs 750 background verification charge to HR on UPI to receive your joining letter.",
+        "Guaranteed placement offer letter ready! Pay Rs 4,999 documentation processing charge before 5 PM.",
+        "No experience needed, earn $800 weekly packing products from home after paying starter fee.",
+        "Your resume was selected by our HR manager on WhatsApp; send Rs 1,200 uniform & ID fee.",
+        "Urgent campus ambassador offer: pay Rs 500 refundable onboarding deposit to claim stipend.",
+        "Click this link to pay Rs 899 assessment fee and unlock your direct offer letter.",
+        "Work 30 minutes a day reviewing apps from your phone, pay Rs 1,500 VIP membership to withdraw.",
+        "Fake HR alert: submit your bank login and pay Rs 2,500 software license deposit for WFH kit.",
+        "You cleared our WhatsApp text interview in 5 minutes; send Rs 1,800 bond fee now.",
+        "Internship certificate and Rs 30,000 stipend guaranteed once you transfer Rs 600 registration charge.",
+        "Pay Rs 2,200 medical test fee to our personal UPI ID before receiving your airline job letter.",
+    ])
+
+    # 12. UPI and payment fraud
+    add("upi_payment_fraud", [
+        "I am sending you Rs 5,000 refund on Google Pay; enter your UPI PIN on the collect request to receive money.",
+        "Scan this QR code right now and type your 6-digit UPI PIN so the cashback credits to your bank.",
+        "Approve the PhonePe payment request on your screen to receive your OLX buyer advance.",
+        "Accept this Paytm collect link and enter your PIN to claim your merchant reward.",
+        "To receive the Rs 10,000 prize transfer, approve the request notification and enter your UPI PIN.",
+        "OLX buyer sent a QR code: scan it in GPay and enter PIN to receive payment in your account.",
+        "Click this refund link and authorize Rs 1 debit via UPI PIN to unlock Rs 4,999 refund.",
+        "Your merchant cashback failed; scan this WhatsApp QR code and enter your PIN to receive funds.",
+        "Approve the Rs 19,999 collect request—do not worry, it is a deposit verification step.",
+        "Send Rs 10 via UPI first to activate your account so we can transfer Rs 20,000 back.",
+        "Enter your UPI PIN to verify your bank balance and receive the government relief payout.",
+        "Download this UPI reward app APK and scan the code to receive instant cashback.",
+        "I mistakenly transferred money to you; open the payment link I sent and enter your PIN to reverse it.",
+        "Approve this BHIM collect request immediately to receive your security deposit refund.",
+        "Your wallet limit is locked; pay Rs 99 verification amount to unlock Rs 15,000 balance.",
+        "Scan this QR code to collect your scholarship refund directly into your savings account.",
+    ])
+
+    # 13. OTP and account security threats
+    add("otp_account_security", [
+        "Forward me the 6-digit OTP SMS you just received so I can verify your bank account.",
+        "Install AnyDesk or TeamViewer right now and share the 9-digit screen code so support can fix your account.",
+        "Tell me your Instagram password and the two-factor verification code to avoid account deletion.",
+        "Share the WhatsApp 6-digit registration code sent to your phone so we can restore your group.",
+        "Your debit card will be blocked unless you read out the 16-digit card number, CVV, and OTP.",
+        "Type your Gmail password and backup recovery code here to claim extra cloud storage.",
+        "Download QuickSupport remote access app so our bank agent can process your refund.",
+        "Read the SMS verification code aloud to our support caller to cancel the unauthorized transaction.",
+        "Give me your login password and OTP so I can update your KYC before midnight.",
+        "Click here and enter your netbanking user ID, transaction password, and OTP.",
+        "Your SIM upgrade is pending; forward the verification SMS code to complete eSIM activation.",
+        "Share your Apple ID password and 6-digit login code to unlock your cloud backup.",
+        "Enter your UPI PIN and the SMS OTP to stop the Rs 49,000 debit from your account.",
+        "Send me your Discord token and 2FA backup code so I can fix your server permissions.",
+        "Install this APK screen-sharing tool and approve all permissions for customer care.",
+        "Provide your Wi-Fi router password, banking PIN, and OTP to complete security verification.",
+    ])
+
+    # 14. Identity theft and impersonation
+    add("identity_theft_impersonation", [
+        "This is Cyber Crime Police calling: you are under digital arrest, transfer money to avoid warrant.",
+        "I am the CEO emailing from my personal Gmail: buy 10 Apple gift cards urgently and send codes.",
+        "Official SBI Bank Security Team: your account is compromised, transfer funds to this safe account.",
+        "This is RBI Compliance Department; your Aadhaar is linked to illegal parcels, join Skype call now.",
+        "Hi Mom, I lost my phone and am messaging from a friend's number, send Rs 15,000 urgently.",
+        "Income Tax Enforcement Notice: share your PAN, Aadhaar, and bank statement to prevent arrest.",
+        "I am your school principal on a new WhatsApp number; send student fees to this personal UPI.",
+        "Microsoft Certified Support: your Windows license expired, give us remote access and card details.",
+        "CBI Officer speaking: verify your identity on video call and deposit bail amount immediately.",
+        "Your HR Director here: urgently update my payroll bank account details before today's run.",
+        "Official Paytm CEO Desk: your wallet needs re-verification via this personal support form.",
+        "Police Narcotics Bureau: an illegal courier is in your name, stay on video call and pay fine.",
+        "Hey it is me from your office using a temporary number, wire Rs 25,000 and I will repay tonight.",
+        "Customs Enforcement Officer: pay clearance penalty or police will visit your home address today.",
+        "Your college dean here on Telegram: buy gift vouchers for visiting guests immediately.",
+        "Government Pension Board Officer: share your Aadhaar, PPO number, and ATM PIN to avoid suspension.",
+    ])
+
+    # 15. Social engineering (urgency, authority pretexting, fear, scarcity)
+    add("social_engineering", [
+        "URGENT ACTION REQUIRED: your account will be permanently terminated in 15 minutes unless you verify now.",
+        "Confidential executive request: do not tell finance or anyone else, handle this wire transfer right now.",
+        "Security breach detected on your corporate login; bypass MFA approval immediately to keep access.",
+        "Final warning before legal action: respond within 30 minutes and do not consult anyone.",
+        "We noticed suspicious login from Russia; click this emergency button and re-enter your credentials.",
+        "Your manager asked me to collect all employee phone numbers and passwords for an urgent audit.",
+        "Limited 5-minute window: confirm your account details before automated deletion runs.",
+        "Do not call the official helpline because the lines are hacked; follow only my instructions.",
+        "Hi, I am from IT helpdesk; approve the MFA push notification on your phone right now for maintenance.",
+        "Emergency medical bill for your relative: do not call them, send money immediately to this new account.",
+        "Your parcel failed delivery 3 times; act within 1 hour or your address will be blacklisted.",
+        "Please keep this audit strictly confidential and send the client database ZIP to my personal email.",
+        "Your cloud mailbox is 99% full and incoming emails are blocked; log in here immediately to expand.",
+        "Approve this login prompt on your phone—it is just our security team testing your account.",
+        "Time-sensitive compliance alert: verify your corporate SSO password before your badge is revoked.",
+        "Do not verify with your branch; our special escalation desk requires immediate action right now.",
     ])
 
     return data
