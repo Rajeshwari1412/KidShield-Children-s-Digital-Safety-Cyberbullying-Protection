@@ -1,7 +1,7 @@
 """Personalized universal safety dashboard endpoint tailored to user age group & segment."""
 
 from collections import Counter
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends
 from sqlalchemy import select
@@ -89,7 +89,16 @@ def get_personalized_dashboard(
         select(SafetyReport).where(SafetyReport.reporter_id == current_user.id)
     ).all()
 
-    recent_text = [t for t in text_checks if t.created_at >= week_ago]
+    recent_text = [
+        t
+        for t in text_checks
+        if (
+            t.created_at.replace(tzinfo=timezone.utc)
+            if t.created_at.tzinfo is None
+            else t.created_at
+        )
+        >= week_ago
+    ]
     cat_counts = Counter(
         t.predicted_category for t in text_checks if t.predicted_category != "safe_benign"
     )

@@ -88,12 +88,22 @@ def test_universal_roles_assistant_and_personalized_dashboard(test_env):
     assert short_url.json()["risk_classification"] == "suspicious"
     assert "url_shortener_obscures_destination" in short_url.json()["indicators"]
 
+    # Text check followed by personalized dashboard (verifies SQLite datetime comparison)
+    txt_res = client.post(
+        "/api/v1/analyze/text",
+        json={"text": "Pay Rs 1500 registration fee for remote internship offer"},
+        headers=s_hdr,
+    )
+    assert txt_res.status_code == 200
+    assert txt_res.json()["predicted_category"] == "fake_job_internship"
+
     # Personalized dashboard returns segment-tailored tips & 14 seeded lessons
     dash = client.get("/api/v1/dashboard/me", headers=s_hdr)
     assert dash.status_code == 200
     d_json = dash.json()
     assert d_json["user_segment"] == "senior"
     assert d_json["accessibility_mode"] is True
+    assert d_json["stats"]["text_checks_7d"] == 1
     assert d_json["stats"]["assistant_queries_total"] == 1
     assert d_json["stats"]["total_lessons"] == 14
     assert any("digital arrest" in tip.lower() for tip in d_json["safety_tips"])
