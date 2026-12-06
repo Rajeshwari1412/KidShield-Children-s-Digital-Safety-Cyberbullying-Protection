@@ -140,3 +140,16 @@ def test_guardian_linking_alerts_consent_and_teacher_scoping(test_env):
     assert client.get(f"/api/v1/reports/{report_data['id']}/attachments/{att_id}", headers=t1_hdr).status_code == 403
     assert client.get(f"/api/v1/reports/{report_data['id']}/attachments/{att_id}", headers=a_hdr).status_code == 404
     assert client.get("/api/v1/parent/dashboard", headers=p_hdr).json()["children"] == []
+
+    # Teen account can view & approve pending guardian links and manage consents
+    teen = _register(client, "teen1@example.com", "teen", "Aarav Teen", age_group="13_17")
+    teen_hdr = {"Authorization": f"Bearer {teen['access_token']}"}
+    t_req = client.post("/api/v1/parent/link/request", json={"child_email": "teen1@example.com"}, headers=p_hdr)
+    assert t_req.status_code == 200
+    pending = client.get("/api/v1/privacy/pending-links", headers=teen_hdr).json()
+    assert len(pending) == 1
+    approved = client.post(f"/api/v1/privacy/pending-links/{pending[0]['id']}/respond?approve=true", headers=teen_hdr)
+    assert approved.status_code == 200
+    assert approved.json()["status"] == "verified"
+    consents = client.get("/api/v1/privacy/consents", headers=teen_hdr).json()
+    assert len(consents) >= 2

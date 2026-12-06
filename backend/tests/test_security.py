@@ -33,10 +33,23 @@ def test_security_controls_and_upload_validation(test_env):
     hdr_a = {"Authorization": f"Bearer {child_a['access_token']}"}
     hdr_b = {"Authorization": f"Bearer {child_b['access_token']}"}
 
-    # Security response headers present
+    # Security response headers present and /health reports database connected
     health = client.get("/health")
+    assert health.status_code == 200
+    assert health.json()["database"] == "connected"
     assert health.headers.get("X-Content-Type-Options") == "nosniff"
     assert health.headers.get("X-Frame-Options") == "DENY"
+
+    # Zero-width-only input returns 400 cleanly instead of 500
+    zw_text = client.post("/api/v1/analyze/text", json={"text": "\u200b\u200b"}, headers=hdr_a)
+    assert zw_text.status_code == 400
+    zw_ask = client.post("/api/v1/assistant/ask", json={"question": "\u200b\u200b"}, headers=hdr_a)
+    assert zw_ask.status_code == 400
+
+    # Validation error returns readable string detail
+    bad_val = client.post("/api/v1/auth/register", json={"email": "bad"}, headers=hdr_a)
+    assert bad_val.status_code == 422
+    assert isinstance(bad_val.json()["detail"], str)
 
     # Malicious file upload rejected (executable or spoofed PNG magic bytes)
     bad_ext = client.post(
@@ -63,6 +76,8 @@ def test_security_controls_and_upload_validation(test_env):
         headers=hdr_a,
     ).json()
     assert client.get("/api/v1/reports", headers=hdr_b).json() == []
+    assert client.get(f"/api/v1/reports/{rep['id']}", headers=hdr_a).status_code == 200
+    assert client.get(f"/api/v1/reports/{rep['id']}", headers=hdr_b).status_code == 403
     att_id = rep["attachments"][0]["id"]
     dl_b = client.get(f"/api/v1/reports/{rep['id']}/attachments/{att_id}", headers=hdr_b)
     assert dl_b.status_code == 403

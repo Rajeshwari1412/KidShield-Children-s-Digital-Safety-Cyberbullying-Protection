@@ -32,11 +32,14 @@ def ask_assistant(
         )
 
     age_group = payload.age_group or current_user.age_group or "26_59"
-    res = ask_safety_assistant(
-        question=question,
-        age_group=age_group,
-        context_type=payload.context_type,
-    )
+    try:
+        res = ask_safety_assistant(
+            question=question,
+            age_group=age_group,
+            context_type=payload.context_type,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
 
     url_findings: list[AssistantUrlFinding] = []
     for raw_url in res.extracted_urls:

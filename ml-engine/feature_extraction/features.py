@@ -9,7 +9,7 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from preprocessing.text_cleaner import TextPreprocessor
 
 THREAT_CUES = re.compile(
-    r"\b(don'?t come to school|hurt you|beat you|watch your back|smash|punch|dead meat|hunt you|break your|lock your door|regret)\b",
+    r"\b((don'?t|do not) come to school|hurt you|beat you|watch your back|smash|punch|dead meat|hunt you|break your|lock your door|regret)\b",
     re.I,
 )
 SECRECY_CUES = re.compile(

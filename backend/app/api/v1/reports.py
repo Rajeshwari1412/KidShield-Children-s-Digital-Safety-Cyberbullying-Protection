@@ -137,26 +137,7 @@ async def submit_report(
     if sev not in {"low", "medium", "high", "urgent_human_review"}:
         sev = "medium"
 
-    cp = db.scalar(select(ChildProfile).where(ChildProfile.user_id == current_user.id))
-    pref = db.scalar(select(NotificationPreference).where(NotificationPreference.user_id == current_user.id))
-    retention_days = pref.data_retention_days if pref else 90
-
-    now = utc_now()
-    ref = f"KS-{now.strftime('%Y%m%d')}-{secrets.token_hex(3).upper()}"
-
-    report = SafetyReport(
-        reference_number=ref,
-        reporter_id=current_user.id,
-        school_id=cp.school_id if cp else None,
-        category=cat,
-        severity_level=sev,
-        description=description.strip()[:3000] if description else None,
-        status="submitted",
-        retention_expires_at=now + timedelta(days=retention_days),
-    )
-    db.add(report)
-    db.flush()
-
+    attachment_payload: tuple[str, str, str, bytes] | None = None
     if attachment is not None and attachment.filename:
         safe_orig = Path(attachment.filename).name[:200]
         ext = Path(safe_orig).suffix.lower()
@@ -181,7 +162,35 @@ async def submit_report(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Attachment file header does not match its declared extension.",
             )
+        attachment_payload = (
+            safe_orig,
+            ext,
+            attachment.content_type or "application/octet-stream",
+            content,
+        )
 
+    cp = db.scalar(select(ChildProfile).where(ChildProfile.user_id == current_user.id))
+    pref = db.scalar(select(NotificationPreference).where(NotificationPreference.user_id == current_user.id))
+    retention_days = pref.data_retention_days if pref else 90
+
+    now = utc_now()
+    ref = f"KS-{now.strftime('%Y%m%d')}-{secrets.token_hex(3).upper()}"
+
+    report = SafetyReport(
+        reference_number=ref,
+        reporter_id=current_user.id,
+        school_id=cp.school_id if cp else None,
+        category=cat,
+        severity_level=sev,
+        description=description.strip()[:3000] if description else None,
+        status="submitted",
+        retention_expires_at=now + timedelta(days=retention_days),
+    )
+    db.add(report)
+    db.flush()
+
+    if attachment_payload is not None:
+        safe_orig, ext, content_type, content = attachment_payload
         storage_dir = Path(settings.ATTACHMENT_STORAGE_DIR)
         storage_dir.mkdir(parents=True, exist_ok=True)
         storage_key = f"{new_uuid()}{ext}"
@@ -195,7 +204,7 @@ async def submit_report(
                 report_id=report.id,
                 original_filename=safe_orig,
                 storage_key=storage_key,
-                content_type=attachment.content_type or "application/octet-stream",
+                content_type=content_type,
                 byte_size=len(content),
                 sha256_checksum=sha256_hex(content.hex()),
             )
@@ -261,6 +270,20 @@ def list_reports(
         reports = []
 
     return [_serialize_report(db, r) for r in reports if _can_access_report(db, current_user, r)]
+
+
+@router.get("/{report_id}", response_model=SafetyReportOut)
+def get_report(
+    report_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    report = db.get(SafetyReport, report_id)
+    if not report:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Report not found.")
+    if not _can_access_report(db, current_user, report):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized to view this report.")
+    return _serialize_report(db, report)
 
 
 @router.get("/{report_id}/attachments/{attachment_id}")

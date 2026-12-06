@@ -21,7 +21,7 @@ def get_pending_guardian_links(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    if current_user.role != "child":
+    if current_user.role not in {"child", "teen"}:
         return []
     rels = db.scalars(
         select(ParentChildRelationship).where(
@@ -66,16 +66,28 @@ def respond_to_guardian_link(
         if cp:
             cp.guardian_verified = True
         for ctype in ("guardian_linking", "alert_sharing"):
-            db.add(
-                ConsentRecord(
-                    child_id=current_user.id,
-                    guardian_id=rel.parent_id,
-                    consent_type=ctype,
-                    granted=True,
-                    policy_version="1.0",
-                    granted_at=now,
+            existing_consent = db.scalar(
+                select(ConsentRecord).where(
+                    ConsentRecord.child_id == current_user.id,
+                    ConsentRecord.guardian_id == rel.parent_id,
+                    ConsentRecord.consent_type == ctype,
                 )
             )
+            if existing_consent:
+                existing_consent.granted = True
+                existing_consent.granted_at = now
+                existing_consent.revoked_at = None
+            else:
+                db.add(
+                    ConsentRecord(
+                        child_id=current_user.id,
+                        guardian_id=rel.parent_id,
+                        consent_type=ctype,
+                        granted=True,
+                        policy_version="1.0",
+                        granted_at=now,
+                    )
+                )
     else:
         rel.status = "revoked"
 
@@ -97,7 +109,7 @@ def list_consents(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    if current_user.role == "child":
+    if current_user.role in {"child", "teen"}:
         rows = db.scalars(
             select(ConsentRecord)
             .where(ConsentRecord.child_id == current_user.id)
@@ -143,7 +155,7 @@ def update_consent(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    if current_user.role == "child":
+    if current_user.role in {"child", "teen"}:
         if payload.child_id != current_user.id:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Cannot edit another user's consent.")
         guardian_id = None

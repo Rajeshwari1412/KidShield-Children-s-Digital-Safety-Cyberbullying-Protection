@@ -117,6 +117,9 @@ def list_users(
             "email": u.email,
             "full_name": u.full_name,
             "role": u.role,
+            "age_group": u.age_group,
+            "user_segment": u.user_segment,
+            "accessibility_mode": u.accessibility_mode,
             "is_active": u.is_active,
             "created_at": u.created_at,
         }

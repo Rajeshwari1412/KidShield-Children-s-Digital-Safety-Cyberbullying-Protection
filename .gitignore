@@ -29,6 +29,8 @@ ml-engine/saved_models/*.joblib
 ml-engine/saved_models/*.bin
 ml-engine/saved_models/*.pt
 *.db
+*.db-shm
+*.db-wal
 *.sqlite3
 
 # IDE / OS

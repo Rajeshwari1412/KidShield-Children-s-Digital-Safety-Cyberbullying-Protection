@@ -20,7 +20,7 @@ from preprocessing.text_cleaner import CleanedText, TextPreprocessor
 from training.train_and_evaluate import SAVED_MODELS_DIR, train_and_evaluate
 
 SEVERE_THREAT_RE = re.compile(
-    r"\b(don'?t come to school|hurt you|beat you up|kill|break your|dead meat|hunt you down|coming to your house)\b",
+    r"\b((don'?t|do not) come to school|hurt you|beat you up|kill|break your|dead meat|hunt you down|coming to your house)\b",
     re.I,
 )
 SECRECY_MANIPULATION_RE = re.compile(

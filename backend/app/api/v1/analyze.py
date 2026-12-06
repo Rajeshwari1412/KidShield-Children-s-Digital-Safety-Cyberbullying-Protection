@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.core.rate_limit import limiter
 from app.database.session import get_db
-from app.models.safety import ModelVersion, SafetyAnalysis, UrlAnalysis
+from app.models.safety import ModelVersion, SafetyAnalysis, SafetyAssistantLog, UrlAnalysis
 from app.models.user import ChildProfile, User
 from app.schemas.safety import (
     TextAnalyzeRequest,
@@ -46,7 +46,10 @@ def analyze_text(
         else:
             age_group = current_user.age_group or "26_59"
 
-    pred = analyze_text_with_ml(text=text, age_group=age_group)
+    try:
+        pred = analyze_text_with_ml(text=text, age_group=age_group)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
 
     model_ver = db.scalar(select(ModelVersion).where(ModelVersion.is_active.is_(True)))
     # Store ONLY minimized metadata — NEVER store raw message text or credentials
@@ -173,6 +176,12 @@ def get_my_analysis_history(
         .order_by(UrlAnalysis.created_at.desc())
         .limit(15)
     ).all()
+    assistant_rows = db.scalars(
+        select(SafetyAssistantLog)
+        .where(SafetyAssistantLog.user_id == current_user.id)
+        .order_by(SafetyAssistantLog.created_at.desc())
+        .limit(15)
+    ).all()
 
     return {
         "text_checks": [
@@ -195,5 +204,15 @@ def get_my_analysis_history(
                 "created_at": r.created_at,
             }
             for r in url_rows
+        ],
+        "assistant_checks": [
+            {
+                "id": r.id,
+                "topic_category": r.topic_category,
+                "risk_level": r.risk_level,
+                "has_embedded_url": r.has_embedded_url,
+                "created_at": r.created_at,
+            }
+            for r in assistant_rows
         ],
     }
